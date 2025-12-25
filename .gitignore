@@ -28,5 +28,7 @@ dist-ssr
 .cache
 .next
 .env
-.ene.example
+.env.example
+.env
+.env.example
 
