@@ -1,0 +1,82 @@
+import React, { useRef, useState } from 'react';
+import axiosInstance from '../services/axios';
+
+interface FileUploadProps {
+  onUpload: (url: string) => void;
+  label: string;
+  accept?: string;
+  className?: string;
+  maxSizeMB?: number;
+}
+
+export const FileUpload: React.FC<FileUploadProps> = ({ 
+  onUpload, 
+  label, 
+  accept = "image/*,.pdf,.doc,.docx,.txt",
+  className = "",
+  maxSizeMB = 10
+}) => {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isUploading, setIsUploading] = useState(false);
+  const [fileName, setFileName] = useState<string | null>(null);
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (file.size > maxSizeMB * 1024 * 1024) {
+      alert(`File is too large. Maximum size is ${maxSizeMB}MB.`);
+      return;
+    }
+
+    setFileName(file.name);
+    setIsUploading(true);
+
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+      const { data } = await axiosInstance.post('/uploads/single', formData);
+      onUpload(data.url);
+    } catch (error: any) {
+      console.error('Upload failed:', error);
+      const message = error.response?.data?.message || 'File upload failed. Please try again.';
+      alert(message);
+      setFileName(null);
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  return (
+    <div className={className}>
+      <label className="block text-white font-semibold mb-2">{label}</label>
+      <div 
+        onClick={() => fileInputRef.current?.click()}
+        className={`relative border-2 border-dashed border-white/10 rounded-xl p-4 text-center cursor-pointer hover:border-primary/50 transition-all bg-white/5 ${isUploading ? 'opacity-50 pointer-events-none' : ''}`}
+      >
+        <input 
+          type="file" 
+          ref={fileInputRef}
+          onChange={handleFileChange}
+          accept={accept}
+          className="hidden"
+        />
+        {isUploading ? (
+          <div className="flex items-center justify-center gap-2 text-primary">
+            <span className="animate-spin text-xl">⏳</span>
+            <span>Uploading...</span>
+          </div>
+        ) : fileName ? (
+          <div className="text-green-400 truncate">
+            ✓ {fileName}
+          </div>
+        ) : (
+          <div className="text-gray-400">
+            Click to select or drag and drop
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};

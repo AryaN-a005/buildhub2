@@ -1,0 +1,68 @@
+import { useState, useEffect } from 'react';
+import axiosInstance from '../services/axios';
+import type { Project } from '../types';
+
+const TrendingProjects = () => {
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchProjects = async () => {
+      try {
+        const { data } = await axiosInstance.get('/projects');
+        const projectsArray = Array.isArray(data.data) ? data.data : [];
+        setProjects(projectsArray.slice(0, 3));
+      } catch (error) {
+        console.error('Failed to fetch projects', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchProjects();
+  }, []);
+
+  if (loading) {
+    return (
+      <div>
+        <h2 className="text-2xl font-bold text-white mb-6">Trending Projects</h2>
+        <p className="text-gray-400 text-center py-8">Loading projects...</p>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <h2 className="text-2xl font-bold text-white mb-6">Trending Projects</h2>
+      <div className="space-y-4">
+        {projects.length === 0 ? (
+          <p className="text-gray-400 text-center py-8">No projects available.</p>
+        ) : (
+          projects.map((project) => (
+            <div
+              key={project._id}
+              className="bg-card-bg border border-dark-card rounded-lg p-6 hover:border-primary/50 transition-colors"
+            >
+              <div className="flex items-start gap-3 mb-3">
+                <div className="text-2xl">⭕</div>
+                <div className="flex-1">
+                  <h3 className="text-lg font-semibold text-white">{project.title}</h3>
+                  <p className="text-sm text-gray-400 mt-1">
+                    {project.requiredTechStack.join(' • ')}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 mt-4">
+                <span className="text-sm text-gray-400">
+                  👥 {project.members.length + 1} members
+                </span>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default TrendingProjects;

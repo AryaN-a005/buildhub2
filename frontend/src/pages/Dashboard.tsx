@@ -1,0 +1,180 @@
+import { Link } from "react-router-dom";
+import Button from "../components/Button";
+import Card from "../components/Card";
+import { StatCard } from "../components/StatCard";
+import { useState, useEffect } from "react";
+import axiosInstance from "../services/axios";
+import type { Project } from "../types";
+
+import { useAuthStore } from "../app/store";
+
+export default function Dashboard() {
+  const { user } = useAuthStore();
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [recommendedProjects, setRecommendedProjects] = useState<Project[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      setIsLoading(true);
+      try {
+        const [myProjectsRes, recommendedRes] = await Promise.all([
+          axiosInstance.get('/projects/my-projects'),
+          axiosInstance.get('/projects', {
+            params: {
+              status: 'OPEN',
+              techStack: user?.skills,
+              limit: 5
+            }
+          })
+        ]);
+
+        setProjects(myProjectsRes.data.projects || myProjectsRes.data.data || []);
+        
+        // Filter out projects where the user is already a member or owner
+        const recommendations = (recommendedRes.data.projects || []).filter((p: Project) => 
+          p.owner._id !== user?._id && !p.members.some(m => m._id === user?._id)
+        );
+        setRecommendedProjects(recommendations);
+        
+        setError(null);
+      } catch (err) {
+        console.error('Failed to fetch dashboard data', err);
+        setError('Failed to load dashboard data');
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    if (user) {
+      fetchData();
+    }
+  }, [user]);
+
+  const stats = [
+    { label: "Projects", value: projects.length.toString(), trend: `${projects.length} total` },
+    { label: "Collaborators", value: projects.reduce((sum, p) => sum + (p.members?.length || 0), 0).toString(), trend: "Across all projects" },
+    { label: "Status", value: projects.filter(p => p.status === 'OPEN').length.toString(), trend: "Open projects" },
+  ];
+
+  if (isLoading) {
+    return (
+      <div className="container mx-auto px-4 py-8">
+        <Card>
+          <div className="text-center py-12">
+            <p className="text-gray-400">Loading dashboard...</p>
+          </div>
+        </Card>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="container mx-auto px-4 py-8">
+        <Card>
+          <div className="text-center py-12">
+            <p className="text-red-400">{error}</p>
+          </div>
+        </Card>
+      </div>
+    );
+  }
+
+  return (
+    <div className="container mx-auto px-4 py-8">
+      <div className="flex items-center justify-between mb-8">
+        <div>
+          <h1 className="text-3xl font-bold text-white mb-2">Dashboard</h1>
+          <p className="text-gray-400">
+            Welcome back! Here's what's happening with your projects.
+          </p>
+        </div>
+        <Link to="/create-project">
+          <Button variant="primary">+ New Project</Button>
+        </Link>
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-3 mb-8">
+        {stats.map((stat) => (
+          <StatCard key={stat.label} label={stat.label} value={stat.value} trend={stat.trend} />
+        ))}
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card>
+          <div className="p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-bold text-white">Recent Projects</h3>
+              <Link to="/my-projects">
+                <button type="button" className="text-primary hover:text-primary/80 text-sm">View all</button>
+              </Link>
+            </div>
+            <div className="space-y-3">
+              {projects.length === 0 ? (
+                <p className="text-gray-400 text-sm">No projects yet. Create one to get started!</p>
+              ) : (
+                projects.slice(0, 3).map((project) => (
+                  <div key={project._id} className="p-4 rounded-lg border border-dark-card bg-card-bg hover:border-primary/50 transition-colors">
+                    <Link to={`/projects/${project._id}`}>
+                      <h4 className="font-semibold text-white hover:text-primary">{project.title}</h4>
+                      <p className="text-sm text-gray-400 truncate">{project.description}</p>
+                      <div className="flex flex-wrap gap-1 mt-2">
+                        {project.requiredTechStack?.slice(0, 3).map((tech) => (
+                          <span key={tech} className="text-xs bg-primary/20 text-primary px-2 py-1 rounded">
+                            {tech}
+                          </span>
+                        ))}
+                      </div>
+                    </Link>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </Card>
+
+        <Card>
+          <div className="p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-bold text-white">Recommended for You</h3>
+              <Link to="/projects">
+                <button type="button" className="text-primary hover:text-primary/80 text-sm">Browse all</button>
+              </Link>
+            </div>
+            <div className="space-y-4">
+              {recommendedProjects.length === 0 ? (
+                <p className="text-gray-400 text-sm">Add skills to your profile to get recommendations!</p>
+              ) : (
+                recommendedProjects.slice(0, 3).map((project) => (
+                  <div key={project._id} className="flex items-start gap-3 text-sm p-3 rounded-lg hover:bg-dark-bg/50 transition-colors">
+                    <div className="h-10 w-10 rounded-full bg-dark-card flex items-center justify-center text-sm font-medium shrink-0 border border-dark-card">
+                      {project.title.slice(0, 2).toUpperCase()}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <Link to={`/projects/${project._id}`} className="block group">
+                        <div className="flex justify-between items-start">
+                          <span className="font-medium text-white group-hover:text-primary transition-colors truncate">{project.title}</span>
+                          <span className="text-xs bg-green-500/10 text-green-500 px-2 py-0.5 rounded-full whitespace-nowrap ml-2">Match</span>
+                        </div>
+                        <p className="text-xs text-gray-400 line-clamp-2 mt-1">{project.description}</p>
+                        <div className="flex gap-1 mt-2 flex-wrap">
+                          {project.requiredTechStack.filter(t => user?.skills?.includes(t)).slice(0, 3).map(tech => (
+                            <span key={tech} className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded border border-primary/20">
+                              {tech}
+                            </span>
+                          ))}
+                        </div>
+                      </Link>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </Card>
+      </div>
+    </div>
+  );
+}
