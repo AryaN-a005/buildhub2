@@ -112,7 +112,7 @@ const ProfileCompletion = () => {
           : undefined,
       });
 
-      const updatedUser = await authAPI.completeProfile(validated as any);
+      const updatedUser = await authAPI.completeProfile(validated);
       setUser(updatedUser);
       addNotification('Profile completed successfully!', 'success');
       navigate('/dashboard');

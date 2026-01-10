@@ -2,7 +2,34 @@ import { Response } from 'express'
 import { AuthRequest } from '../middleware/auth'
 import PostService from '../services/PostService'
 
+interface PopulatedUser {
+  _id: string
+  username: string
+  avatar?: string
+}
+
+interface AuthorInfo {
+  _id: string
+  username: string
+  avatar: string
+}
+
 export class PostController {
+  private formatAuthor(userId: unknown): AuthorInfo {
+    if (typeof userId === 'object' && userId !== null) {
+      const user = userId as PopulatedUser
+      return {
+        _id: user._id?.toString() || '',
+        username: user.username || '',
+        avatar: user.avatar || '',
+      }
+    }
+    return {
+      _id: String(userId),
+      username: '',
+      avatar: '',
+    }
+  }
   async createPost(req: AuthRequest, res: Response) {
     const { title, content, type = 'POST', tags, images } = req.body
 
@@ -24,11 +51,7 @@ export class PostController {
         type: post.type,
         tags: post.tags,
         images: post.images,
-        author: typeof post.userId === 'object' ? {
-          _id: (post.userId as any)._id?.toString() || post.userId,
-          username: (post.userId as any).username || '',
-          avatar: (post.userId as any).avatar || '',
-        } : { _id: post.userId, username: '', avatar: '' },
+        author: this.formatAuthor(post.userId),
         createdAt: post.createdAt,
       },
     })
@@ -48,11 +71,7 @@ export class PostController {
         type: post.type,
         tags: post.tags,
         images: post.images,
-        author: typeof post.userId === 'object' ? {
-          _id: (post.userId as any)._id?.toString() || post.userId,
-          username: (post.userId as any).username || '',
-          avatar: (post.userId as any).avatar || '',
-        } : { _id: post.userId, username: '', avatar: '' },
+        author: this.formatAuthor(post.userId),
         likes: post.likes,
         comments: post.comments,
         likeCount: post.likes.length,
@@ -84,11 +103,7 @@ export class PostController {
         type: post.type,
         tags: post.tags,
         images: post.images,
-        author: typeof post.userId === 'object' ? {
-          _id: (post.userId as any)._id?.toString() || post.userId,
-          username: (post.userId as any).username || '',
-          avatar: (post.userId as any).avatar || '',
-        } : { _id: post.userId, username: '', avatar: '' },
+        author: this.formatAuthor(post.userId),
         likeCount: post.likes.length,
         commentCount: post.comments.length,
         createdAt: post.createdAt,
@@ -111,11 +126,7 @@ export class PostController {
         type: post.type,
         tags: post.tags,
         images: post.images,
-        author: typeof post.userId === 'object' ? {
-          _id: (post.userId as any)._id?.toString() || post.userId,
-          username: (post.userId as any).username || '',
-          avatar: (post.userId as any).avatar || '',
-        } : { _id: post.userId, username: '', avatar: '' },
+        author: this.formatAuthor(post.userId),
         likeCount: post.likes.length,
         commentCount: post.comments.length,
         createdAt: post.createdAt,
@@ -138,11 +149,7 @@ export class PostController {
         type: post.type,
         tags: post.tags,
         images: post.images,
-        author: typeof post.userId === 'object' ? {
-          _id: (post.userId as any)._id?.toString() || post.userId,
-          username: (post.userId as any).username || '',
-          avatar: (post.userId as any).avatar || '',
-        } : { _id: post.userId, username: '', avatar: '' },
+        author: this.formatAuthor(post.userId),
         likeCount: post.likes.length,
         commentCount: post.comments.length,
         createdAt: post.createdAt,

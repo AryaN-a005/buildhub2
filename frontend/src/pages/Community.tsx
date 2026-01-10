@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import Card from '../components/Card';
 import PostCard from '../components/PostCard';
@@ -18,7 +18,7 @@ export default function Community() {
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [loginMessage, setLoginMessage] = useState('Sign in to continue');
 
-  const fetchPosts = async () => {
+  const fetchPosts = useCallback(async () => {
     setIsLoading(true);
     try {
       let endpoint = '/posts';
@@ -38,11 +38,11 @@ export default function Community() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [activeTab]);
 
   useEffect(() => {
     fetchPosts();
-  }, [activeTab]);
+  }, [fetchPosts]);
 
   const handleShowLoginModal = (message?: string) => {
     setLoginMessage(message || 'Sign in to join the community');

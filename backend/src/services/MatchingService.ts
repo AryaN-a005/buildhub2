@@ -9,6 +9,8 @@ export interface MatchScore {
   score: number
   matchedSkills: string[]
   matchPercentage: number
+  thumbnail?: string
+  description?: string
 }
 
 export class MatchingService {
@@ -127,6 +129,8 @@ export class MatchingService {
         ...score,
         userId: project._id.toString(),
         username: project.title,
+        thumbnail: project.thumbnail,
+        description: project.description,
       } as MatchScore
     })
 

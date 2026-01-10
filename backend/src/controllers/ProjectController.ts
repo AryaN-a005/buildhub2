@@ -4,7 +4,7 @@ import ProjectService from '../services/ProjectService'
 
 export class ProjectController {
   async createProject(req: AuthRequest, res: Response) {
-    const { title, description, longDescription, requiredTechStack, synopsis } = req.body
+    const { title, description, longDescription, requiredTechStack, synopsis, requiredSkillsGrouped, lookingForRoles, experienceRequired } = req.body
 
     const project = await ProjectService.createProject(
       req.userId!,
@@ -12,7 +12,10 @@ export class ProjectController {
       description,
       longDescription || '',
       requiredTechStack || [],
-      synopsis
+      synopsis,
+      requiredSkillsGrouped,
+      lookingForRoles,
+      experienceRequired
     )
 
     res.status(201).json({
@@ -250,7 +253,7 @@ export class ProjectController {
 
   async updateProject(req: AuthRequest, res: Response) {
     const { projectId } = req.params
-    const { description, longDescription, githubLink, deploymentLink, requiredTechStack } = req.body
+    const { description, longDescription, githubLink, deploymentLink, requiredTechStack, requiredSkillsGrouped, lookingForRoles, experienceRequired } = req.body
 
     const project = await ProjectService.updateProject(projectId, req.userId!, {
       description,
@@ -258,6 +261,9 @@ export class ProjectController {
       githubLink,
       deploymentLink,
       requiredTechStack,
+      requiredSkillsGrouped,
+      lookingForRoles,
+      experienceRequired,
     })
 
     res.json({
@@ -345,6 +351,33 @@ export class ProjectController {
       },
     })
   }
-}
+   async updateComment(req: AuthRequest, res: Response) {
+    const { projectId, commentId } = req.params
+    const { content } = req.body
+     const project = await ProjectService.updateComment(projectId, commentId, req.userId!, content)
+
+    res.json({
+      message: 'Comment updated successfully',
+     project: {
+        _id: project._id,
+        comments: project.comments,
+      },
+    })
+  }
+
+   async deleteComment(req: AuthRequest, res: Response) {
+    const { projectId, commentId } = req.params
+
+    const project = await ProjectService.deleteComment(projectId, commentId, req.userId!)
+
+     res.json({
+       message: 'Comment deleted successfully',
+       project: {
+         _id: project._id,
+         comments: project.comments,
+       },
+     })
+   }
+ }
 
 export default new ProjectController()

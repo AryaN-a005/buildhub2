@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import axiosInstance from '../services/axios';
+import { AxiosError } from 'axios';
 
 interface FileUploadProps {
   onUpload: (url: string) => void;
@@ -38,9 +39,10 @@ export const FileUpload: React.FC<FileUploadProps> = ({
     try {
       const { data } = await axiosInstance.post('/uploads/single', formData);
       onUpload(data.url);
-    } catch (error: any) {
+    } catch (error) {
       console.error('Upload failed:', error);
-      const message = error.response?.data?.message || 'File upload failed. Please try again.';
+      const axiosError = error as AxiosError<{ message?: string }>;
+      const message = axiosError.response?.data?.message || 'File upload failed. Please try again.';
       alert(message);
       setFileName(null);
     } finally {

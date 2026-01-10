@@ -8,12 +8,12 @@ export interface TokenPayload {
 
 export const generateAccessToken = (payload: TokenPayload): string => {
   const secret: string = process.env.JWT_SECRET || 'secret'
-  return jwt.sign(payload, secret, { expiresIn: process.env.JWT_EXPIRE || '15m' } as any)
+  return jwt.sign(payload, secret, { expiresIn: (process.env.JWT_EXPIRE || '15m') as jwt.SignOptions['expiresIn'] })
 }
 
 export const generateRefreshToken = (payload: TokenPayload): string => {
   const secret: string = process.env.JWT_REFRESH_SECRET || 'refresh-secret'
-  return jwt.sign(payload, secret, { expiresIn: process.env.JWT_REFRESH_EXPIRE || '7d' } as any)
+  return jwt.sign(payload, secret, { expiresIn: (process.env.JWT_REFRESH_EXPIRE || '7d') as jwt.SignOptions['expiresIn'] })
 }
 
 export const verifyAccessToken = (token: string): TokenPayload => {

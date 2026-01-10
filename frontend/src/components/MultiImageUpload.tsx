@@ -1,5 +1,6 @@
 import React, { useRef, useState, useEffect } from 'react';
 import axiosInstance from '../services/axios';
+import { AxiosError } from 'axios';
 
 interface MultiImageUploadProps {
   onUpload: (urls: string[]) => void;
@@ -45,9 +46,10 @@ export const MultiImageUpload: React.FC<MultiImageUploadProps> = ({
       const newUrls = [...previews, ...data.urls];
       setPreviews(newUrls);
       onUpload(newUrls);
-    } catch (error: any) {
+    } catch (error) {
       console.error('Upload failed:', error);
-      const message = error.response?.data?.message || 'Upload failed. Please try again.';
+      const axiosError = error as AxiosError<{ message?: string }>;
+      const message = axiosError.response?.data?.message || 'Upload failed. Please try again.';
       alert(message);
     } finally {
       setIsUploading(false);

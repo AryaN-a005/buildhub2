@@ -1,4 +1,5 @@
 import { io, Socket } from 'socket.io-client';
+import type { Message } from '../types';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 // Remove /api from the end to get the base URL
@@ -63,7 +64,7 @@ class SocketService {
     }
   }
 
-  onNewMessage(callback: (message: any) => void) {
+  onNewMessage(callback: (message: Message) => void) {
     if (this.socket) {
       this.socket.on('new-message', callback);
     }
@@ -85,7 +86,7 @@ class SocketService {
     }
   }
 
-  offNewMessage(callback?: (message: any) => void) {
+  offNewMessage(callback?: (message: Message) => void) {
       if (this.socket) {
           if (callback) {
             this.socket.off('new-message', callback);
@@ -95,13 +96,13 @@ class SocketService {
       }
   }
 
-  onProjectJoined(callback: (data: any) => void) {
+  onProjectJoined(callback: (data: { projectId: string; userId: string }) => void) {
       if (this.socket) {
           this.socket.on('joined-project', callback);
       }
   }
 
-  onError(callback: (error: any) => void) {
+  onError(callback: (error: Error | string) => void) {
       if (this.socket) {
           this.socket.on('error', callback);
       }

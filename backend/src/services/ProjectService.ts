@@ -10,6 +10,13 @@ export class ProjectService {
     longDescription: string,
     requiredTechStack: string[],
     synopsis?: string,
+    requiredSkillsGrouped?: {
+      frontend?: string[]
+      backend?: string[]
+      cloud?: string[]
+    },
+    lookingForRoles?: string[],
+    experienceRequired?: 'any' | 'intermediate' | 'advanced',
   ): Promise<IProject> {
     const project = new Project({
       title,
@@ -18,6 +25,9 @@ export class ProjectService {
       synopsis,
       owner: ownerId,
       requiredTechStack,
+      requiredSkillsGrouped,
+      lookingForRoles,
+      experienceRequired,
       members: [ownerId],
       memberRoles: [{ userId: new mongoose.Types.ObjectId(ownerId), role: 'Owner' }],
       status: 'OPEN',
@@ -203,8 +213,9 @@ export class ProjectService {
         throw new AppError(400, 'Project owner cannot leave the project')
       }
 
-      project.members = project.members.filter((id) => id.toString() !== userId)
-      project.memberRoles = project.memberRoles.filter((mr) => mr.userId.toString() !== userId)
+      // @ts-expect-error - Mongoose arrays have pull
+      project.members.pull(userId)
+      project.memberRoles.pull({ userId: new mongoose.Types.ObjectId(userId) })
 
       if (project.members.length < 4) {
         project.status = 'OPEN'
@@ -239,8 +250,9 @@ export class ProjectService {
       }
 
       const initialMemberCount = project.members.length
-      project.members = project.members.filter((id) => id.toString() !== memberId)
-      project.memberRoles = project.memberRoles.filter((mr) => mr.userId.toString() !== memberId)
+      // @ts-expect-error - Mongoose arrays have pull
+      project.members.pull(memberId)
+      project.memberRoles.pull({ userId: new mongoose.Types.ObjectId(memberId) })
 
       if (project.members.length === initialMemberCount) {
         throw new AppError(404, 'Member not found in project')
@@ -300,6 +312,13 @@ export class ProjectService {
       githubLink?: string
       deploymentLink?: string
       requiredTechStack?: string[]
+      requiredSkillsGrouped?: {
+        frontend?: string[]
+        backend?: string[]
+        cloud?: string[]
+      }
+      lookingForRoles?: string[]
+      experienceRequired?: 'any' | 'intermediate' | 'advanced'
     },
   ): Promise<IProject> {
     const project = await Project.findById(projectId)
@@ -316,6 +335,9 @@ export class ProjectService {
     if (updates.githubLink) project.githubLink = updates.githubLink
     if (updates.deploymentLink) project.deploymentLink = updates.deploymentLink
     if (updates.requiredTechStack) project.requiredTechStack = updates.requiredTechStack
+    if (updates.requiredSkillsGrouped) project.requiredSkillsGrouped = updates.requiredSkillsGrouped
+    if (updates.lookingForRoles) project.lookingForRoles = updates.lookingForRoles
+    if (updates.experienceRequired) project.experienceRequired = updates.experienceRequired
 
     await project.save()
     return this.getProjectById(projectId)
@@ -438,7 +460,7 @@ export class ProjectService {
   async addComment(projectId: string, userId: string, content: string): Promise<IProject> {
     const project = await Project.findById(projectId)
     if (!project) {
-      throw new AppError(404, 'Project not found')
+      throw new AppError(404, 'Project to comment on not found')
     }
 
     project.comments.push({
@@ -447,6 +469,50 @@ export class ProjectService {
       createdAt: new Date(),
     })
 
+    await project.save()
+    return this.getProjectById(projectId)
+  }
+
+  async updateComment(projectId: string, commentId: string, userId: string, content: string): Promise<IProject> {
+    const project = await Project.findById(projectId)
+    if (!project) {
+      throw new AppError(404, 'Project not found')
+    }
+
+    const comment = project.comments.id(commentId)
+    if (!comment) {
+      throw new AppError(404, 'Comment not found')
+    }
+
+    if (comment.userId.toString() !== userId) {
+      throw new AppError(403, 'Not authorized to edit this comment')
+    }
+
+    comment.content = content
+    await project.save()
+    return this.getProjectById(projectId)
+  }
+
+  async deleteComment(projectId: string, commentId: string, userId: string): Promise<IProject> {
+    const project = await Project.findById(projectId)
+    if (!project) {
+      throw new AppError(404, 'Project not found')
+    }
+
+    const comment = project.comments.id(commentId)
+    if (!comment) {
+      throw new AppError(404, 'Comment not found')
+    }
+
+    // Author of comment or Project owner can delete
+    const isAuthor = comment.userId.toString() === userId
+    const isProjectOwner = project.owner.toString() === userId
+
+    if (!isAuthor && !isProjectOwner) {
+      throw new AppError(403, 'Not authorized to delete this comment')
+    }
+
+    project.comments.pull(commentId)
     await project.save()
     return this.getProjectById(projectId)
   }

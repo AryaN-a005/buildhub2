@@ -1,11 +1,13 @@
 import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
+import { AxiosError } from "axios";
 import Card from "../../components/Card";
 import Button from "../../components/Button";
 import ProjectChat from "../../components/ProjectChat";
 import { FileUpload } from "../../components/FileUpload";
 import { MultiImageUpload } from "../../components/MultiImageUpload";
 import { Rating } from "../../components/Rating";
+import { SuggestedDevelopers } from "../../components/SuggestedDevelopers";
 import axiosInstance from "../../services/axios";
 import { useAuthStore, useUIStore } from "../../app/store";
 import type { Project } from "../../types";
@@ -29,7 +31,6 @@ export default function ProjectDetails() {
   });
   const [completionLoading, setCompletionLoading] = useState(false);
   const [reopenLoading, setReopenLoading] = useState(false);
-  const [ratingLoading, setRatingLoading] = useState(false);
   const [editingRole, setEditingRole] = useState<{ userId: string, role: string } | null>(null);
   const [isEditingAbout, setIsEditingAbout] = useState(false);
   const [aboutData, setAboutData] = useState({ description: '', longDescription: '' });
@@ -48,9 +49,11 @@ export default function ProjectDetails() {
       setProject({ ...project, comments: data.project.comments });
       setCommentContent('');
       addNotification('Comment added!', 'success');
-    } catch (err: any) {
+    } catch (err) {
       console.error("Failed to add comment", err);
-      addNotification('Failed to add comment', 'error');
+      const axiosError = err as AxiosError<{ message?: string }>;
+      const errorMsg = axiosError.response?.data?.message || 'Failed to add comment';
+      addNotification(errorMsg, 'error');
     } finally {
       setCommentLoading(false);
     }
@@ -58,7 +61,6 @@ export default function ProjectDetails() {
 
   const handleRate = async (rating: number) => {
     if (!user || !project) return;
-    setRatingLoading(true);
     try {
       const { data } = await axiosInstance.post(`/projects/${id}/rate`, { rating });
       setProject({ 
@@ -68,11 +70,10 @@ export default function ProjectDetails() {
         ratings: data.project.ratings
       });
       addNotification('Rating submitted!', 'success');
-    } catch (err: any) {
+    } catch (err) {
       console.error("Failed to rate project", err);
-      addNotification(err.response?.data?.message || 'Failed to submit rating', 'error');
-    } finally {
-      setRatingLoading(false);
+      const axiosError = err as AxiosError<{ message?: string }>;
+      addNotification(axiosError.response?.data?.message || 'Failed to submit rating', 'error');
     }
   };
 
@@ -132,8 +133,13 @@ export default function ProjectDetails() {
           longDescription: data.longDescription || ''
         });
         if (user && data.joinRequests) {
-            const hasPendingRequest = data.joinRequests.some(
-                (req: any) => {
+            interface JoinRequest {
+              userId: string | { _id: string };
+              status: 'PENDING' | 'ACCEPTED' | 'REJECTED';
+              createdAt: string;
+            }
+            const hasPendingRequest = (data.joinRequests as JoinRequest[]).some(
+                (req) => {
                   const reqUserId = typeof req.userId === 'string' ? req.userId : req.userId._id;
                   return reqUserId === user._id && req.status === 'PENDING';
                 }
@@ -501,6 +507,9 @@ export default function ProjectDetails() {
             })}
         </div>
       </Card>
+
+      {/* Suggested Developers */}
+      {isOwner && id && <SuggestedDevelopers projectId={id} />}
 
       {/* Community Insights / Comments */}
       <Card className="mb-8">

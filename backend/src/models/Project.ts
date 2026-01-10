@@ -1,9 +1,39 @@
 import mongoose, { Schema, Document } from 'mongoose'
 
+export interface IJoinRequest {
+  _id: mongoose.Types.ObjectId
+  userId: mongoose.Types.ObjectId
+  status: 'PENDING' | 'ACCEPTED' | 'REJECTED'
+  createdAt: Date
+  updatedAt: Date
+}
+
+export interface IMemberRole {
+  userId: mongoose.Types.ObjectId
+  role: string
+}
+
+export interface IRating {
+  _id: mongoose.Types.ObjectId
+  userId: mongoose.Types.ObjectId
+  rating: number
+  createdAt: Date
+  updatedAt: Date
+}
+
+export interface IProjectComment {
+  _id: mongoose.Types.ObjectId
+  userId: mongoose.Types.ObjectId
+  content: string
+  createdAt: Date
+  updatedAt: Date
+}
+
 export interface IProject extends Document {
   title: string
   description: string
   longDescription?: string
+  thumbnail?: string
   owner: mongoose.Types.ObjectId
   members: mongoose.Types.ObjectId[]
   requiredTechStack: string[]
@@ -20,27 +50,12 @@ export interface IProject extends Document {
   media?: string[]
   synopsis?: string
   projectReport?: string
-  joinRequests: Array<{
-    userId: mongoose.Types.ObjectId
-    status: 'PENDING' | 'ACCEPTED' | 'REJECTED'
-    createdAt: Date
-  }>
-  memberRoles: Array<{
-    userId: mongoose.Types.ObjectId
-    role: string
-  }>
-  ratings: Array<{
-    userId: mongoose.Types.ObjectId
-    rating: number
-    createdAt: Date
-  }>
+  joinRequests: mongoose.Types.DocumentArray<IJoinRequest>
+  memberRoles: mongoose.Types.DocumentArray<IMemberRole>
+  ratings: mongoose.Types.DocumentArray<IRating>
   averageRating: number
   totalRatings: number
-  comments: Array<{
-    userId: mongoose.Types.ObjectId
-    content: string
-    createdAt: Date
-  }>
+  comments: mongoose.Types.DocumentArray<IProjectComment>
   createdAt: Date
   updatedAt: Date
 }
@@ -122,6 +137,9 @@ const ProjectSchema = new Schema<IProject>(
       required: true,
     },
     longDescription: {
+      type: String,
+    },
+    thumbnail: {
       type: String,
     },
     owner: {

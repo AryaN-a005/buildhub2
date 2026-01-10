@@ -1,25 +1,19 @@
 import multer from 'multer'
 import path from 'path'
-import fs from 'fs'
+import { v2 as cloudinary } from 'cloudinary'
 
-const storage = multer.diskStorage({
-  destination: (_req, _file, cb) => {
-    const uploadDir = path.join(process.cwd(), 'uploads')
-    if (!fs.existsSync(uploadDir)) {
-      fs.mkdirSync(uploadDir, { recursive: true })
-    }
-    cb(null, uploadDir)
-  },
-  filename: (_req, file, cb) => {
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9)
-    cb(null, file.fieldname + '-' + uniqueSuffix + path.extname(file.originalname))
-  },
+cloudinary.config({
+  cloud_name: 'duqayfpfp',
+  api_key: '546141348863815',
+  api_secret: 'Fs39vWe4N6tm56TxOFnCmCKC2L0',
 })
+
+const storage = multer.memoryStorage()
 
 export const upload = multer({
   storage,
   limits: {
-    fileSize: 10 * 1024 * 1024, // 10MB limit
+    fileSize: 10 * 1024 * 1024,
   },
   fileFilter: (_req, file, cb) => {
     const allowedTypes = /jpeg|jpg|png|pdf|doc|docx|txt/
@@ -32,3 +26,20 @@ export const upload = multer({
     cb(new Error('Only images, PDFs, Word docs, and text files are allowed'))
   },
 })
+
+export const uploadToCloudinary = (buffer: Buffer, filename: string): Promise<string> => {
+  return new Promise((resolve, reject) => {
+    const stream = cloudinary.uploader.upload_stream(
+      {
+        resource_type: 'auto',
+        public_id: `buildhub/${filename}`,
+        overwrite: true,
+      },
+      (error, result) => {
+        if (error) reject(error)
+        else resolve(result?.secure_url || '')
+      }
+    )
+    stream.end(buffer)
+  })
+}

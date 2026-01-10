@@ -31,6 +31,7 @@ export interface Project {
   title: string;
   description: string;
   longDescription?: string;
+  thumbnail?: string;
   requiredTechStack: string[];
   owner: User;
   members: User[];

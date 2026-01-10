@@ -5,6 +5,7 @@ import Button from '../../components/Button';
 import { FileUpload } from '../../components/FileUpload';
 import { useUIStore } from '../../app/store';
 import axiosInstance from '../../services/axios';
+import { AxiosError } from 'axios';
 
 const CreateProject = () => {
   const navigate = useNavigate();
@@ -47,8 +48,9 @@ const CreateProject = () => {
 
       addNotification('Project created successfully!', 'success');
       navigate(`/projects/${response.data.project._id}`);
-    } catch (error: any) {
-      const message = error.response?.data?.message || 'Failed to create project';
+    } catch (error) {
+      const axiosError = error as AxiosError<{ message?: string }>;
+      const message = axiosError.response?.data?.message || 'Failed to create project';
       addNotification(message, 'error');
     } finally {
       setLoading(false);

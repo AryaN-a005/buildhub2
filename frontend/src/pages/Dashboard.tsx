@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import Button from "../components/Button";
 import Card from "../components/Card";
 import { StatCard } from "../components/StatCard";
+import { SuggestedProjects } from "../components/SuggestedProjects";
 import { useState, useEffect } from "react";
 import axiosInstance from "../services/axios";
 import type { Project } from "../types";
@@ -116,19 +117,36 @@ export default function Dashboard() {
                 <p className="text-gray-400 text-sm">No projects yet. Create one to get started!</p>
               ) : (
                 projects.slice(0, 3).map((project) => (
-                  <div key={project._id} className="p-4 rounded-lg border border-gh bg-card-bg hover:border-primary/50 transition-colors">
-                    <Link to={`/projects/${project._id}`}>
-                      <h4 className="font-semibold text-white hover:text-primary">{project.title}</h4>
-                      <p className="text-sm text-gray-400 truncate">{project.description}</p>
-                      <div className="flex flex-wrap gap-1 mt-2">
-                        {project.requiredTechStack?.slice(0, 3).map((tech) => (
-                          <span key={tech} className="text-xs bg-primary/20 text-primary px-2 py-1 rounded">
-                            {tech}
+                  <Link key={project._id} to={`/projects/${project._id}`}>
+                    <div className="flex gap-3 p-3 rounded-lg border border-gh bg-card-bg hover:border-primary/50 hover:bg-secondary/30 transition-colors group cursor-pointer">
+                      {project.thumbnail ? (
+                        <img
+                          src={project.thumbnail}
+                          alt={project.title}
+                          className="w-16 h-16 rounded-lg object-cover flex-shrink-0 border border-gh"
+                        />
+                      ) : (
+                        <div className="w-16 h-16 rounded-lg bg-primary/20 border border-gh flex items-center justify-center flex-shrink-0">
+                          <span className="text-xs font-bold text-primary">
+                            {project.title.substring(0, 2).toUpperCase()}
                           </span>
-                        ))}
+                        </div>
+                      )}
+                      <div className="flex-1 min-w-0">
+                        <h4 className="font-semibold text-white group-hover:text-primary transition-colors truncate">
+                          {project.title}
+                        </h4>
+                        <p className="text-sm text-gray-400 truncate">{project.description}</p>
+                        <div className="flex flex-wrap gap-1 mt-2">
+                          {project.requiredTechStack?.slice(0, 2).map((tech) => (
+                            <span key={tech} className="text-xs bg-primary/20 text-primary px-2 py-0.5 rounded">
+                              {tech}
+                            </span>
+                          ))}
+                        </div>
                       </div>
-                    </Link>
-                  </div>
+                    </div>
+                  </Link>
                 ))
               )}
             </div>
@@ -148,12 +166,20 @@ export default function Dashboard() {
                 <p className="text-gray-400 text-sm">Add skills to your profile to get recommendations!</p>
               ) : (
                 recommendedProjects.slice(0, 3).map((project) => (
-                  <div key={project._id} className="flex items-start gap-3 text-sm p-3 rounded-lg hover:bg-secondary/50 transition-colors">
-                    <div className="h-10 w-10 rounded-full bg-card-bg flex items-center justify-center text-sm font-medium shrink-0 border border-gh">
-                      {project.title.slice(0, 2).toUpperCase()}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <Link to={`/projects/${project._id}`} className="block group">
+                  <Link key={project._id} to={`/projects/${project._id}`} className="block">
+                    <div className="flex items-start gap-3 text-sm p-3 rounded-lg hover:bg-secondary/50 transition-colors group cursor-pointer border border-transparent hover:border-primary/30">
+                      {project.thumbnail ? (
+                        <img
+                          src={project.thumbnail}
+                          alt={project.title}
+                          className="w-12 h-12 rounded-lg object-cover flex-shrink-0 border border-gh"
+                        />
+                      ) : (
+                        <div className="w-12 h-12 rounded-lg bg-primary/20 flex items-center justify-center text-xs font-bold shrink-0 border border-gh text-primary">
+                          {project.title.slice(0, 2).toUpperCase()}
+                        </div>
+                      )}
+                      <div className="flex-1 min-w-0">
                         <div className="flex justify-between items-start">
                           <span className="font-medium text-white group-hover:text-primary transition-colors truncate">{project.title}</span>
                           <span className="text-xs bg-green-500/10 text-green-500 px-2 py-0.5 rounded-full whitespace-nowrap ml-2">Match</span>
@@ -166,14 +192,20 @@ export default function Dashboard() {
                             </span>
                           ))}
                         </div>
-                      </Link>
+                      </div>
                     </div>
-                  </div>
+                  </Link>
                 ))
               )}
             </div>
           </div>
         </Card>
+      </div>
+
+      {/* Suggested Projects Based on Skills */}
+      <div className="mt-8">
+        <h2 className="text-2xl font-bold text-white mb-4">Discover Opportunities</h2>
+        <SuggestedProjects />
       </div>
     </div>
   );

@@ -4,6 +4,7 @@ import { DeveloperCard } from './DeveloperCard';
 import { FilterButton } from '../components/FilterButton';
 import { SearchInput } from '../components/SearchInput';
 import axiosInstance from '../services/axios';
+import { AxiosError } from 'axios';
 import type { User } from '../types';
 
 const techCategories = ['All', 'Frontend', 'Backend', 'DevOps', 'AI/ML', 'UI/UX'];
@@ -30,9 +31,10 @@ export default function Developers() {
         const { data } = await axiosInstance.get('/users/search/available?limit=50');
         setDevelopers(data.users || []);
         setError(null);
-      } catch (err: any) {
+      } catch (err) {
         console.error('Failed to fetch developers:', err);
-        setError(err.response?.data?.message || err.message || 'Failed to load developers');
+        const axiosError = err as AxiosError<{ message?: string }>;
+        setError(axiosError.response?.data?.message || (err instanceof Error ? err.message : 'Failed to load developers'));
         setDevelopers([]);
       } finally {
         setIsLoading(false);

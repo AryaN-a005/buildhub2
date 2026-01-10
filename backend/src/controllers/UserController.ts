@@ -1,4 +1,4 @@
-import { Response } from 'express'
+import { Request, Response } from 'express'
 import { AuthRequest } from '../middleware/auth'
 import UserService from '../services/UserService'
 
@@ -108,7 +108,7 @@ export class UserController {
     })
   }
 
-  async getPublicProfile(req: any, res: Response) {
+  async getPublicProfile(req: Request, res: Response) {
     const { username } = req.params
     const user = await UserService.getPublicProfile(username)
 

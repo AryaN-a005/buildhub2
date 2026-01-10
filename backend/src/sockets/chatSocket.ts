@@ -33,7 +33,7 @@ export const setupChatSocket = (io: Server) => {
 
           socket.join(`project-${projectId}`)
           socket.emit('joined-project', { projectId })
-        } catch (error) {
+        } catch {
           socket.emit('error', { message: 'Failed to join project' })
         }
       })
@@ -49,7 +49,7 @@ export const setupChatSocket = (io: Server) => {
             content: message.content,
             createdAt: message.createdAt,
           })
-        } catch (error) {
+        } catch {
           socket.emit('error', { message: 'Failed to send message' })
         }
       })
@@ -63,14 +63,14 @@ export const setupChatSocket = (io: Server) => {
         try {
           await MessageService.deleteMessage(data.messageId, userId)
           io.to(`project-${data.projectId}`).emit('message-deleted', { messageId: data.messageId })
-        } catch (error) {
+        } catch {
           socket.emit('error', { message: 'Failed to delete message' })
         }
       })
 
       socket.on('disconnect', () => {
       })
-    } catch (error) {
+    } catch {
       socket.disconnect()
     }
   })

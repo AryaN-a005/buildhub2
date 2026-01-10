@@ -20,7 +20,7 @@ export const authenticate = (req: AuthRequest, res: Response, next: NextFunction
     req.userId = payload.userId
     req.userEmail = payload.email
     next()
-  } catch (error) {
+  } catch {
     res.status(401).json({ message: 'Invalid or expired token' })
   }
 }
