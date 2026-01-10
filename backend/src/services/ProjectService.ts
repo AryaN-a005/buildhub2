@@ -10,17 +10,16 @@ export class ProjectService {
     longDescription: string,
     requiredTechStack: string[],
     synopsis?: string,
-    projectReport?: string,
   ): Promise<IProject> {
     const project = new Project({
       title,
       description,
       longDescription,
       synopsis,
-      projectReport,
       owner: ownerId,
       requiredTechStack,
       members: [ownerId],
+      memberRoles: [{ userId: new mongoose.Types.ObjectId(ownerId), role: 'Owner' }],
       status: 'OPEN',
     })
 
@@ -34,6 +33,7 @@ export class ProjectService {
       .populate('owner')
       .populate('members')
       .populate('joinRequests.userId')
+      .populate('comments.userId', 'username avatar')
 
     if (!project) {
       throw new AppError(404, 'Project not found')
@@ -142,6 +142,7 @@ export class ProjectService {
 
       if (!project.members.includes(userId)) {
         project.members.push(userId)
+        project.memberRoles.push({ userId, role: 'Member' })
       }
 
       if (project.members.length === 4) {
@@ -203,6 +204,7 @@ export class ProjectService {
       }
 
       project.members = project.members.filter((id) => id.toString() !== userId)
+      project.memberRoles = project.memberRoles.filter((mr) => mr.userId.toString() !== userId)
 
       if (project.members.length < 4) {
         project.status = 'OPEN'
@@ -238,6 +240,7 @@ export class ProjectService {
 
       const initialMemberCount = project.members.length
       project.members = project.members.filter((id) => id.toString() !== memberId)
+      project.memberRoles = project.memberRoles.filter((mr) => mr.userId.toString() !== memberId)
 
       if (project.members.length === initialMemberCount) {
         throw new AppError(404, 'Member not found in project')
@@ -263,6 +266,7 @@ export class ProjectService {
     projectId: string,
     ownerId: string,
     deploymentLink?: string,
+    githubLink?: string,
     media?: string[],
     synopsis?: string,
     projectReport?: string,
@@ -278,9 +282,170 @@ export class ProjectService {
 
     project.status = 'COMPLETED'
     if (deploymentLink) project.deploymentLink = deploymentLink
+    if (githubLink) project.githubLink = githubLink
     if (media) project.media = media
     if (synopsis) project.synopsis = synopsis
     if (projectReport) project.projectReport = projectReport
+
+    await project.save()
+    return this.getProjectById(projectId)
+  }
+
+  async updateProject(
+    projectId: string,
+    ownerId: string,
+    updates: {
+      description?: string
+      longDescription?: string
+      githubLink?: string
+      deploymentLink?: string
+      requiredTechStack?: string[]
+    },
+  ): Promise<IProject> {
+    const project = await Project.findById(projectId)
+    if (!project) {
+      throw new AppError(404, 'Project not found')
+    }
+
+    if (project.owner.toString() !== ownerId) {
+      throw new AppError(403, 'Only project owner can update project details')
+    }
+
+    if (updates.description) project.description = updates.description
+    if (updates.longDescription) project.longDescription = updates.longDescription
+    if (updates.githubLink) project.githubLink = updates.githubLink
+    if (updates.deploymentLink) project.deploymentLink = updates.deploymentLink
+    if (updates.requiredTechStack) project.requiredTechStack = updates.requiredTechStack
+
+    await project.save()
+    return this.getProjectById(projectId)
+  }
+
+  async reopenProject(projectId: string, ownerId: string): Promise<IProject> {
+    const project = await Project.findById(projectId)
+    if (!project) {
+      throw new AppError(404, 'Project not found')
+    }
+
+    if (project.owner.toString() !== ownerId) {
+      throw new AppError(403, 'Only project owner can reopen project')
+    }
+
+    // Set status back based on member count
+    project.status = project.members.length >= 4 ? 'TEAM_FULL' : 'IN_PROGRESS'
+    
+    await project.save()
+    return project
+  }
+
+  async updateMemberRole(
+    projectId: string,
+    memberId: string,
+    ownerId: string,
+    role: string,
+  ): Promise<IProject> {
+    const project = await Project.findById(projectId)
+    if (!project) {
+      throw new AppError(404, 'Project not found')
+    }
+
+    if (project.owner.toString() !== ownerId) {
+      throw new AppError(403, 'Only project owner can update member roles')
+    }
+
+    const memberRole = project.memberRoles.find((mr) => mr.userId.toString() === memberId)
+    if (!memberRole) {
+      // If memberRole doesn't exist but user is a member, create it
+      if (project.members.includes(new mongoose.Types.ObjectId(memberId))) {
+        project.memberRoles.push({ userId: new mongoose.Types.ObjectId(memberId), role })
+      } else {
+        throw new AppError(404, 'Member not found in project')
+      }
+    } else {
+      memberRole.role = role
+    }
+
+    await project.save()
+    return project
+  }
+
+  async rateProject(projectId: string, userId: string, rating: number): Promise<IProject> {
+    const project = await Project.findById(projectId)
+    if (!project) {
+      throw new AppError(404, 'Project not found')
+    }
+
+    if (project.members.some((m) => m.toString() === userId) || project.owner.toString() === userId) {
+      throw new AppError(400, 'Project members cannot rate their own project')
+    }
+
+    const existingRatingIndex = project.ratings.findIndex((r) => r.userId.toString() === userId)
+    if (existingRatingIndex > -1) {
+      project.ratings[existingRatingIndex].rating = rating
+    } else {
+      project.ratings.push({
+        userId: new mongoose.Types.ObjectId(userId),
+        rating,
+        createdAt: new Date(),
+      })
+    }
+
+    // Recalculate average
+    const totalRating = project.ratings.reduce((sum, r) => sum + r.rating, 0)
+    project.totalRatings = project.ratings.length
+    project.averageRating = totalRating / project.totalRatings
+
+    await project.save()
+    return project
+  }
+
+  async getTrendingProjects(limit: number = 3): Promise<IProject[]> {
+    // Trending logic: Most members (10pt) + Most join requests (5pt) + Ratings (average * 20pt)
+    return Project.aggregate([
+      {
+        $addFields: {
+          score: {
+            $add: [
+              { $multiply: [{ $size: { $ifNull: ['$members', []] } }, 10] },
+              { $multiply: [{ $size: { $ifNull: ['$joinRequests', []] } }, 5] },
+              { $multiply: [{ $ifNull: ['$averageRating', 0] }, 20] }
+            ]
+          }
+        }
+      },
+      { $sort: { score: -1, createdAt: -1 } },
+      { $limit: limit },
+      {
+        $lookup: {
+          from: 'users',
+          localField: 'owner',
+          foreignField: '_id',
+          as: 'owner'
+        }
+      },
+      { $unwind: '$owner' },
+      {
+        $lookup: {
+          from: 'users',
+          localField: 'members',
+          foreignField: '_id',
+          as: 'members'
+        }
+      }
+    ])
+  }
+
+  async addComment(projectId: string, userId: string, content: string): Promise<IProject> {
+    const project = await Project.findById(projectId)
+    if (!project) {
+      throw new AppError(404, 'Project not found')
+    }
+
+    project.comments.push({
+      userId: new mongoose.Types.ObjectId(userId),
+      content,
+      createdAt: new Date(),
+    })
 
     await project.save()
     return this.getProjectById(projectId)

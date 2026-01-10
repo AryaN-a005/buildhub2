@@ -44,7 +44,7 @@ const PostCard = ({
       <div className="flex gap-4 mb-4">
         <Link to={`/profile/${post.author.username}`}>
           <img
-            src={post.author.avatar || 'https://via.placeholder.com/150'}
+            src={post.author.avatar || 'https://placehold.co/150'}
             alt={post.author.username}
             className="w-10 h-10 rounded-full flex-shrink-0 hover:opacity-80 transition-opacity"
           />
@@ -92,7 +92,7 @@ const PostCard = ({
               key={idx} 
               src={img} 
               alt={`Post attachment ${idx + 1}`} 
-              className="rounded-lg w-full max-h-96 object-cover border border-dark-card hover:opacity-95 transition-opacity"
+              className="rounded-lg w-full max-h-96 object-cover border border-gh hover:opacity-95 transition-opacity"
             />
           ))}
         </Link>
@@ -103,7 +103,7 @@ const PostCard = ({
           {post.tags.map((tag) => (
             <span
               key={tag}
-              className="text-xs px-2 py-1 bg-dark-card text-gray-400 rounded-lg hover:text-primary transition-colors cursor-pointer"
+              className="text-xs px-2 py-1 bg-card-bg text-gray-400 rounded-lg hover:text-primary transition-colors cursor-pointer"
             >
               #{tag}
             </span>
@@ -111,7 +111,7 @@ const PostCard = ({
         </div>
       )}
 
-      <div className="flex gap-6 text-gray-400 pt-4 border-t border-dark-card">
+      <div className="flex gap-6 text-gray-400 pt-4 border-t border-gh">
         <button
           onClick={handleLikeClick}
           className="hover:text-primary transition-colors flex items-center gap-2 group"

@@ -1,7 +1,7 @@
 import React from 'react';
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'secondary' | 'danger';
+  variant?: 'primary' | 'secondary' | 'danger' | 'subtle';
   size?: 'sm' | 'md' | 'lg';
   loading?: boolean;
   children: React.ReactNode;
@@ -15,6 +15,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       primary: 'btn-primary focus:ring-primary/20',
       secondary: 'btn-secondary focus:ring-dark-card/20',
       danger: 'btn-danger focus:ring-red-600/20',
+      subtle: 'btn-subtle focus:ring-gh/20',
     };
 
     const sizeStyles = {

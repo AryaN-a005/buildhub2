@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { useAuthStore } from './store';
 import Layout from '../components/Layout';
+import ScrollToTop from '../components/ScrollToTop';
 
 import Home from '../pages/Home';
 import Login from '../pages/auth/Login';
@@ -20,6 +21,12 @@ import Profile from '../pages/Profile';
 import MyProfile from '../pages/MyProfile';
 import NotFound from '../pages/NotFound';
 
+// Static pages
+import About from '../pages/static/About';
+import FAQ from '../pages/static/FAQ';
+import Privacy from '../pages/static/Privacy';
+import Terms from '../pages/static/Terms';
+
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   const { isAuthenticated, user } = useAuthStore();
   if (!isAuthenticated) {
@@ -34,6 +41,7 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
 const Router = () => {
   return (
     <BrowserRouter>
+      <ScrollToTop />
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login />} />
@@ -133,6 +141,40 @@ const Router = () => {
           element={
             <Layout>
               <Profile />
+            </Layout>
+          }
+        />
+
+        {/* Static Pages */}
+        <Route
+          path="/about"
+          element={
+            <Layout>
+              <About />
+            </Layout>
+          }
+        />
+        <Route
+          path="/faq"
+          element={
+            <Layout>
+              <FAQ />
+            </Layout>
+          }
+        />
+        <Route
+          path="/privacy"
+          element={
+            <Layout>
+              <Privacy />
+            </Layout>
+          }
+        />
+        <Route
+          path="/terms"
+          element={
+            <Layout>
+              <Terms />
             </Layout>
           }
         />

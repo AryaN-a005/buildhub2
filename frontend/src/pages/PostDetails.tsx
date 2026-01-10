@@ -110,7 +110,7 @@ export default function PostDetails() {
               <form onSubmit={handleAddComment}>
                 <div className="flex gap-4">
                   <img
-                    src={user?.avatar || 'https://via.placeholder.com/150'}
+                    src={user?.avatar || 'https://placehold.co/150'}
                     alt={user?.username || 'Guest'}
                     className="w-10 h-10 rounded-full flex-shrink-0"
                   />
@@ -120,7 +120,7 @@ export default function PostDetails() {
                       value={commentContent}
                       onChange={(e) => setCommentContent(e.target.value)}
                       placeholder="Add a comment..."
-                      className="w-full bg-dark-bg text-white rounded-lg p-3 border border-dark-card focus:outline-none focus:border-primary resize-none"
+                      className="w-full bg-secondary text-white rounded-lg p-3 border border-gh focus:outline-none focus:border-primary resize-none"
                       rows={3}
                     />
                     <div className="flex justify-end mt-2">
@@ -142,9 +142,9 @@ export default function PostDetails() {
             <div className="space-y-4">
               {post.comments && post.comments.length > 0 ? (
                 post.comments.map((comment) => (
-                  <div key={comment._id} className="flex gap-4 p-4 bg-dark-card rounded-lg border border-dark-card/50">
+                  <div key={comment._id} className="flex gap-4 p-4 bg-card-bg rounded-lg border border-gh/50">
                     <img
-                      src={comment.userId.avatar || 'https://via.placeholder.com/150'}
+                      src={comment.userId.avatar || 'https://placehold.co/150'}
                       alt={comment.userId.username}
                       className="w-8 h-8 rounded-full flex-shrink-0"
                     />

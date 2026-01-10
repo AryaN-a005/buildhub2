@@ -44,7 +44,7 @@ export default function Developers() {
 
   if (isLoading) {
     return (
-      <div className="container mx-auto px-4 py-8">
+      <div className="max-w-7xl mx-auto px-6 py-12">
         <Card>
           <div className="text-center py-12">
             <p className="text-gray-400">Loading developers...</p>
@@ -56,7 +56,7 @@ export default function Developers() {
 
   if (error) {
     return (
-      <div className="container mx-auto px-4 py-8">
+      <div className="max-w-7xl mx-auto px-6 py-12">
         <Card>
           <div className="text-center py-12">
             <p className="text-red-400">{error}</p>
@@ -91,12 +91,12 @@ export default function Developers() {
   });
 
   return (
-    <div className="container mx-auto px-4 py-8">
+    <div className="max-w-7xl mx-auto px-6 py-12">
       <div className="mb-12">
-        <h1 className="text-4xl font-bold text-white mb-4">
+        <h1 className="section-title mb-4">
           Find developers. Join teams you trust.
         </h1>
-        <p className="text-gray-400 text-lg mb-8">
+        <p className="text-muted-text text-lg mb-8 max-w-3xl">
           Connect with talented developers who share your passion for building great software.
         </p>
 

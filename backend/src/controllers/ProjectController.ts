@@ -4,7 +4,7 @@ import ProjectService from '../services/ProjectService'
 
 export class ProjectController {
   async createProject(req: AuthRequest, res: Response) {
-    const { title, description, longDescription, requiredTechStack, synopsis, projectReport } = req.body
+    const { title, description, longDescription, requiredTechStack, synopsis } = req.body
 
     const project = await ProjectService.createProject(
       req.userId!,
@@ -12,8 +12,7 @@ export class ProjectController {
       description,
       longDescription || '',
       requiredTechStack || [],
-      synopsis,
-      projectReport
+      synopsis
     )
 
     res.status(201).json({
@@ -29,6 +28,7 @@ export class ProjectController {
         requiredTechStack: project.requiredTechStack,
         status: project.status,
         joinRequests: project.joinRequests,
+        memberRoles: project.memberRoles,
       },
     })
   }
@@ -47,9 +47,14 @@ export class ProjectController {
       projectReport: project.projectReport,
       owner: project.owner,
       members: project.members,
+      memberRoles: project.memberRoles,
       requiredTechStack: project.requiredTechStack,
       status: project.status,
       joinRequests: project.joinRequests,
+      averageRating: project.averageRating,
+      totalRatings: project.totalRatings,
+      ratings: project.ratings,
+      comments: project.comments,
       createdAt: project.createdAt,
       updatedAt: project.updatedAt,
     })
@@ -84,6 +89,7 @@ export class ProjectController {
         requiredTechStack: project.requiredTechStack,
         status: project.status,
         members: project.members,
+        memberRoles: project.memberRoles,
         joinRequests: project.joinRequests,
         createdAt: project.createdAt,
         updatedAt: project.updatedAt,
@@ -107,6 +113,7 @@ export class ProjectController {
         owner: project.owner,
         status: project.status,
         members: project.members,
+        memberRoles: project.memberRoles,
         requiredTechStack: project.requiredTechStack,
         joinRequests: project.joinRequests,
         createdAt: project.createdAt,
@@ -204,6 +211,7 @@ export class ProjectController {
         owner: project.owner,
         status: project.status,
         members: project.members,
+        memberRoles: project.memberRoles,
         requiredTechStack: project.requiredTechStack,
         joinRequests: project.joinRequests,
         createdAt: project.createdAt,
@@ -214,12 +222,13 @@ export class ProjectController {
 
   async completeProject(req: AuthRequest, res: Response) {
     const { projectId } = req.params
-    const { deploymentLink, media, synopsis, projectReport } = req.body
+    const { deploymentLink, githubLink, media, synopsis, projectReport } = req.body
 
     const project = await ProjectService.completeProject(
       projectId,
       req.userId!,
       deploymentLink,
+      githubLink,
       media,
       synopsis,
       projectReport,
@@ -231,9 +240,108 @@ export class ProjectController {
         _id: project._id,
         status: project.status,
         deploymentLink: project.deploymentLink,
+        githubLink: project.githubLink,
         media: project.media,
         synopsis: project.synopsis,
         projectReport: project.projectReport,
+      },
+    })
+  }
+
+  async updateProject(req: AuthRequest, res: Response) {
+    const { projectId } = req.params
+    const { description, longDescription, githubLink, deploymentLink, requiredTechStack } = req.body
+
+    const project = await ProjectService.updateProject(projectId, req.userId!, {
+      description,
+      longDescription,
+      githubLink,
+      deploymentLink,
+      requiredTechStack,
+    })
+
+    res.json({
+      message: 'Project updated successfully',
+      project,
+    })
+  }
+
+  async reopenProject(req: AuthRequest, res: Response) {
+    const { projectId } = req.params
+
+    const project = await ProjectService.reopenProject(projectId, req.userId!)
+
+    res.json({
+      message: 'Project reopened successfully',
+      project: {
+        _id: project._id,
+        status: project.status,
+      },
+    })
+  }
+
+  async updateMemberRole(req: AuthRequest, res: Response) {
+    const { projectId } = req.params
+    const { userId, role } = req.body
+
+    const project = await ProjectService.updateMemberRole(projectId, userId, req.userId!, role)
+
+    res.json({
+      message: 'Member role updated successfully',
+      project: {
+        _id: project._id,
+        memberRoles: project.memberRoles,
+      },
+    })
+  }
+
+  async rateProject(req: AuthRequest, res: Response) {
+    const { projectId } = req.params
+    const { rating } = req.body
+
+    const project = await ProjectService.rateProject(projectId, req.userId!, rating)
+
+    res.json({
+      message: 'Project rated successfully',
+      project: {
+        _id: project._id,
+        averageRating: project.averageRating,
+        totalRatings: project.totalRatings,
+      },
+    })
+  }
+
+  async getTrendingProjects(req: AuthRequest, res: Response) {
+    const { limit = 3 } = req.query
+    const projects = await ProjectService.getTrendingProjects(Number(limit))
+
+    res.json({
+      message: 'Trending projects retrieved',
+      count: projects.length,
+      projects: projects.map((project) => ({
+        _id: project._id.toString(),
+        title: project.title,
+        description: project.description,
+        requiredTechStack: project.requiredTechStack,
+        status: project.status,
+        members: project.members,
+        averageRating: project.averageRating,
+        totalRatings: project.totalRatings,
+      }))
+    })
+  }
+
+  async addComment(req: AuthRequest, res: Response) {
+    const { projectId } = req.params
+    const { content } = req.body
+
+    const project = await ProjectService.addComment(projectId, req.userId!, content)
+
+    res.json({
+      message: 'Comment added successfully',
+      project: {
+        _id: project._id,
+        comments: project.comments,
       },
     })
   }

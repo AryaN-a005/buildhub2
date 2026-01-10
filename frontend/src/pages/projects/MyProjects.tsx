@@ -74,11 +74,11 @@ const MyProjects = () => {
   }
 
   return (
-    <div>
+    <div className="max-w-7xl mx-auto px-6 py-12">
       <div className="flex justify-between items-center mb-8">
-        <h1 className="section-title">My Projects</h1>
+        <h1 className="text-4xl font-extrabold text-white tracking-tight">My Projects</h1>
         <Link to="/create-project">
-          <Button variant="primary">+ New Project</Button>
+          <Button variant="primary" className="px-6">+ New Project</Button>
         </Link>
       </div>
 

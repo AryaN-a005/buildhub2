@@ -5,6 +5,7 @@ interface ProjectCardProps {
   id: string;
   title: string;
   description: string;
+  synopsis?: string;
   techStack: string[];
   isOwner?: boolean;
   className?: string;
@@ -14,6 +15,7 @@ export function ProjectCard({
   id,
   title,
   description,
+  synopsis,
   techStack,
   isOwner,
   className
@@ -34,9 +36,16 @@ export function ProjectCard({
         )}
       </div>
 
-      <p className="text-sm text-gray-400 mb-3 line-clamp-2">
+      <p className="text-sm text-gray-400 mb-2 line-clamp-2">
         {description}
       </p>
+
+      {synopsis && (
+        <div className="flex items-center gap-1 text-[10px] text-primary/70 mb-3 font-medium uppercase tracking-wider">
+          <span>📄</span>
+          <span>Synopsis Attached</span>
+        </div>
+      )}
 
       {techStack.length > 0 && (
         <div className="flex flex-wrap gap-2">

@@ -25,9 +25,15 @@ export class UserController {
     const { bio, location, skills, experienceLevel, socialLinks, avatar, availability } = req.body
 
     const updates: Record<string, unknown> = {}
-    if (bio !== undefined) updates.bio = bio
+    if (bio !== undefined) {
+      updates.bio = bio
+      updates.headline = bio.substring(0, 100)
+    }
     if (location !== undefined) updates.location = location
-    if (skills !== undefined) updates.skills = skills
+    if (skills !== undefined) {
+      updates.skills = skills
+      updates.techStack = skills
+    }
     if (experienceLevel !== undefined) updates.experienceLevel = experienceLevel
     if (socialLinks !== undefined) updates.socialLinks = socialLinks
     if (avatar !== undefined) updates.avatar = avatar
@@ -42,6 +48,7 @@ export class UserController {
       email: user.email,
       avatar: user.avatar,
       bio: user.bio,
+      headline: user.headline,
       location: user.location,
       skills: user.skills,
       experienceLevel: user.experienceLevel,
@@ -70,6 +77,7 @@ export class UserController {
         username: user.username,
         avatar: user.avatar,
         bio: user.bio,
+        headline: user.headline,
         skills: user.skills,
         experienceLevel: user.experienceLevel,
         availability: user.availability,
@@ -91,6 +99,7 @@ export class UserController {
         username: user.username,
         avatar: user.avatar,
         bio: user.bio,
+        headline: user.headline,
         skills: user.skills,
         experienceLevel: user.experienceLevel,
         availability: user.availability,

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import axiosInstance from '../services/axios';
 import type { Project } from '../types';
+import { Rating } from './Rating';
 
 const TrendingProjects = () => {
   const [projects, setProjects] = useState<Project[]>([]);
@@ -9,9 +10,8 @@ const TrendingProjects = () => {
   useEffect(() => {
     const fetchProjects = async () => {
       try {
-        const { data } = await axiosInstance.get('/projects');
-        const projectsArray = Array.isArray(data.data) ? data.data : [];
-        setProjects(projectsArray.slice(0, 3));
+        const { data } = await axiosInstance.get('/projects/trending');
+        setProjects(data.projects || []);
       } catch (error) {
         console.error('Failed to fetch projects', error);
       } finally {
@@ -52,10 +52,17 @@ const TrendingProjects = () => {
                   </p>
                 </div>
               </div>
-              <div className="flex items-center gap-2 mt-4">
+              <div className="flex items-center justify-between mt-4">
                 <span className="text-sm text-gray-400">
-                  👥 {project.members.length + 1} members
+                  👥 {project.members.length} members
                 </span>
+                <Rating 
+                  initialRating={project.averageRating} 
+                  totalRatings={project.totalRatings}
+                  readonly 
+                  size="sm"
+                  showCount={false}
+                />
               </div>
             </div>
           ))

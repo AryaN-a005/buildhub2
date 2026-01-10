@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import Card from '../components/Card';
 import Button from '../components/Button';
 import { FileUpload } from '../components/FileUpload';
@@ -71,7 +71,6 @@ const getProfileCompleteness = (user: User): { percentage: number; items: { labe
 const MyProfile = () => {
   const { user, setUser } = useAuthStore();
   const { addNotification } = useUIStore();
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [loading, setLoading] = useState(false);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
@@ -223,14 +222,14 @@ const MyProfile = () => {
 
   if (isEditing) {
     return (
-      <div>
+      <div className="max-w-7xl mx-auto px-6 py-12">
         <h1 className="section-title mb-8">Edit Profile</h1>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2">
             <Card>
               <form onSubmit={handleSubmit} className="space-y-8">
-                <div className="pb-8 border-b border-dark-card">
+                <div className="pb-8 border-b border-gh">
                   <label className="block text-white font-semibold mb-4">Profile Picture</label>
                   
                   <div className="flex flex-col md:flex-row gap-8 items-center md:items-end">
@@ -347,7 +346,7 @@ const MyProfile = () => {
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between p-3 border border-dark-card rounded bg-dark-bg/50">
+                <div className="flex items-center justify-between p-3 border border-gh rounded bg-secondary/50">
                   <div>
                     <p className="text-white font-semibold">Open to Work</p>
                     <p className="text-sm text-gray-400">so that others can see whether you're available or not</p>
@@ -422,7 +421,7 @@ const MyProfile = () => {
                           portfolio: user.socialLinks?.portfolio || '',
                         },
                       });
-                      handleResetImage();
+                      setImagePreview(null);
                     }}
                     className="flex-1 hover:bg-dark-card transition-colors duration-300"
                   >
@@ -551,7 +550,7 @@ const MyProfile = () => {
   }
 
   return (
-    <div>
+    <div className="max-w-7xl mx-auto px-6 py-12">
       <div className="flex justify-between items-center mb-8">
         <h1 className="section-title">My Profile</h1>
         <Button
@@ -629,7 +628,7 @@ const MyProfile = () => {
         </div>
 
         {user.skills && user.skills.length > 0 && (
-          <div className="pt-8 border-t border-dark-card">
+          <div className="pt-8 border-t border-gh">
             <h3 className="text-xl font-bold text-white mb-4">🎯 Skills & Expertise</h3>
             <div className="flex gap-3 flex-wrap">
               {user.skills.map((skill) => (
@@ -659,7 +658,7 @@ const MyProfile = () => {
                   <span className="text-sm font-semibold text-gray-300">{percentage}% Complete</span>
                   <span className="text-xs text-gray-500">{items.filter((i) => i.complete).length}/{items.length} items</span>
                 </div>
-                <div className="w-full bg-dark-card rounded-full h-2 overflow-hidden">
+                <div className="w-full bg-card-bg rounded-full h-2 overflow-hidden">
                   <div
                     className="bg-gradient-to-r from-primary to-accent h-full transition-all duration-500 ease-out"
                     style={{ width: `${percentage}%` }}
@@ -669,7 +668,7 @@ const MyProfile = () => {
 
               <div className="space-y-2">
                 {items.map((item) => (
-                  <div key={item.label} className="flex items-center justify-between p-2 rounded-lg hover:bg-dark-bg/50 transition-colors duration-200">
+                  <div key={item.label} className="flex items-center justify-between p-2 rounded-lg hover:bg-secondary/50 transition-colors duration-200">
                     <span className={`text-sm ${item.complete ? 'text-white font-medium' : 'text-gray-400'}`}>
                       {item.label}
                     </span>
@@ -696,19 +695,19 @@ const MyProfile = () => {
                   <p className="text-sm text-gray-300">Strengthen your profile:</p>
                   <ul className="space-y-2">
                     {!user.avatar && (
-                      <li className="flex items-start gap-2 p-2 rounded-lg bg-dark-bg/30 hover:bg-dark-bg/50 transition-colors duration-200">
+                      <li className="flex items-start gap-2 p-2 rounded-lg bg-secondary/30 hover:bg-secondary/50 transition-colors duration-200">
                         <span className="text-primary mt-0.5">→</span>
                         <span className="text-sm text-gray-300">Upload a professional photo</span>
                       </li>
                     )}
                     {!user.bio && (
-                      <li className="flex items-start gap-2 p-2 rounded-lg bg-dark-bg/30 hover:bg-dark-bg/50 transition-colors duration-200">
+                      <li className="flex items-start gap-2 p-2 rounded-lg bg-secondary/30 hover:bg-secondary/50 transition-colors duration-200">
                         <span className="text-primary mt-0.5">→</span>
                         <span className="text-sm text-gray-300">Write a compelling bio</span>
                       </li>
                     )}
                     {(!user.skills || user.skills.length === 0) && (
-                      <li className="flex items-start gap-2 p-2 rounded-lg bg-dark-bg/30 hover:bg-dark-bg/50 transition-colors duration-200">
+                      <li className="flex items-start gap-2 p-2 rounded-lg bg-secondary/30 hover:bg-secondary/50 transition-colors duration-200">
                         <span className="text-primary mt-0.5">→</span>
                         <span className="text-sm text-gray-300">Add your skills and expertise</span>
                       </li>

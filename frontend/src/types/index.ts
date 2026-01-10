@@ -4,6 +4,7 @@ export interface User {
   email?: string;
   avatar?: string;
   bio?: string;
+  headline?: string;
   location?: string;
   skills?: string[];
   experienceLevel?: 'beginner' | 'intermediate' | 'advanced' | 'expert';
@@ -33,14 +34,36 @@ export interface Project {
   requiredTechStack: string[];
   owner: User;
   members: User[];
+  memberRoles: Array<{
+    userId: string;
+    role: string;
+  }>;
   status: 'OPEN' | 'TEAM_FULL' | 'IN_PROGRESS' | 'COMPLETED';
   deploymentLink?: string;
+  githubLink?: string;
   media?: string[];
   synopsis?: string;
   projectReport?: string;
   joinRequests?: Array<{
     userId: string | User;
     status: 'PENDING' | 'ACCEPTED' | 'REJECTED';
+    createdAt: string;
+  }>;
+  ratings?: Array<{
+    userId: string;
+    rating: number;
+    createdAt: string;
+  }>;
+  averageRating?: number;
+  totalRatings?: number;
+  comments?: Array<{
+    _id: string;
+    userId: {
+      _id: string;
+      username: string;
+      avatar?: string;
+    };
+    content: string;
     createdAt: string;
   }>;
   createdAt: string;

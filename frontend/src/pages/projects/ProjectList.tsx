@@ -68,7 +68,7 @@ export default function Projects() {
 
   if (isLoading) {
     return (
-      <div className="container mx-auto px-4 py-8">
+      <div className="max-w-7xl mx-auto px-6 py-12">
         <div className="text-center py-12 text-gray-400">Loading projects...</div>
       </div>
     );
@@ -76,14 +76,14 @@ export default function Projects() {
 
   if (error) {
     return (
-      <div className="container mx-auto px-4 py-8">
+      <div className="max-w-7xl mx-auto px-6 py-12">
         <div className="text-center py-12 text-red-400">{error}</div>
       </div>
     );
   }
 
   return (
-    <div>
+    <div className="max-w-7xl mx-auto px-6 py-12">
       <div className="flex justify-between items-center mb-8">
         <div className="flex items-center gap-3">
           <div className="text-primary">
@@ -92,7 +92,7 @@ export default function Projects() {
           <h1 className="section-title mb-0">Projects</h1>
         </div>
         <Link to="/create-project">
-          <Button variant="primary">+ New Project</Button>
+          <Button variant="primary" className="px-6">+ New Project</Button>
         </Link>
       </div>
 
@@ -136,6 +136,7 @@ export default function Projects() {
               id={project._id}
               title={project.title}
               description={project.description}
+              synopsis={project.synopsis}
               techStack={project.requiredTechStack}
               isOwner={project.owner._id === user?._id}
             />

@@ -4,46 +4,95 @@
 
 @layer base {
   html {
-    @apply scroll-smooth;
+    @apply scroll-smooth antialiased;
   }
 
   body {
-    @apply bg-secondary text-white;
+    @apply bg-secondary text-white selection:bg-primary/30 selection:text-white;
   }
 
   a {
-    @apply text-primary hover:text-primary/80 transition-colors;
+    @apply text-primary hover:text-primary/80 transition-colors no-underline;
   }
 
   input,
   textarea,
   select {
-    @apply bg-dark-card text-white border border-dark-card rounded-md focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20;
+    @apply bg-secondary text-white border border-gh rounded-md focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20;
   }
 }
 
 @layer components {
   .card {
-    @apply bg-card-bg border border-dark-card rounded-lg p-6 shadow-lg;
+    @apply bg-card-bg border border-gh rounded-xl p-6 shadow-xl hover:border-muted-text transition-colors duration-300;
   }
 
   .btn-primary {
-    @apply bg-primary text-white px-4 py-2 rounded-md hover:bg-primary/90 active:bg-primary/80 transition-all duration-200 font-semibold disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply bg-accent text-white px-5 py-2.5 rounded-lg hover:bg-[#2ea043] active:bg-accent transition-all duration-200 font-semibold disabled:opacity-50 disabled:cursor-not-allowed shadow-sm;
   }
 
   .btn-secondary {
-    @apply bg-dark-card text-white px-4 py-2 rounded-md hover:bg-dark-card/80 active:bg-dark-card/70 transition-all duration-200 font-semibold border border-dark-card disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply bg-[#21262d] text-[#c9d1d9] px-5 py-2.5 rounded-lg hover:bg-gh hover:border-muted-text active:bg-[#282e33] transition-all duration-200 font-semibold border border-gh disabled:opacity-50 disabled:cursor-not-allowed;
   }
 
   .btn-danger {
-    @apply bg-red-600 text-white px-4 py-2 rounded-md hover:bg-red-700 active:bg-red-800 transition-all duration-200 font-semibold disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply bg-[#da3633] text-white px-5 py-2.5 rounded-lg hover:bg-[#f85149] active:bg-[#da3633] transition-all duration-200 font-semibold disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn-subtle {
+    @apply bg-transparent text-muted-text hover:bg-gh/50 hover:text-white transition-all duration-200 font-medium disabled:opacity-50;
   }
 
   .input-field {
-    @apply w-full bg-dark-card text-white border border-dark-card rounded-md px-4 py-2 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors;
+    @apply w-full bg-secondary text-white border border-gh rounded-lg px-4 py-2 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all duration-200;
   }
 
   .section-title {
-    @apply text-3xl font-bold text-white mb-8;
+    @apply text-4xl md:text-5xl font-extrabold text-white tracking-tight;
+  }
+
+  .github-glow {
+    @apply relative after:absolute after:inset-0 after:z-[-1] after:bg-primary/20 after:blur-[100px] after:rounded-full after:opacity-50;
+  }
+
+  .github-border {
+    @apply border border-gh rounded-xl overflow-hidden;
+  }
+
+  /* Custom Scrollbar */
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-track {
+    @apply bg-transparent;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    @apply bg-gh rounded-full border-2 border-secondary;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    @apply bg-muted-text/50;
+  }
+}
+
+@layer utilities {
+  .text-gradient {
+    @apply bg-clip-text text-transparent bg-gradient-to-r from-[#1f6feb] via-[#7d46da] to-[#238636];
+  }
+
+  .animate-marquee {
+    animation: marquee 30s linear infinite;
+  }
+
+  .animate-marquee:hover {
+    animation-play-state: paused;
+  }
+
+  @keyframes marquee {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
   }
 }

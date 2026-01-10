@@ -5,7 +5,26 @@ import { useAuthStore } from '../app/store';
 import Button from './Button';
 import type { Message } from '../types';
 
-const ProjectChat = ({ projectId }: { projectId: string }) => {
+const USER_COLORS = [
+  '#3498db', // Blue
+  '#2ecc71', // Green
+  '#f1c40f', // Yellow
+  '#e67e22', // Orange
+  '#e74c3c', // Red
+  '#9b59b6', // Purple
+  '#e91e63', // Pink
+  '#1abc9c', // Cyan
+];
+
+const getUserColor = (userId: string) => {
+  let hash = 0;
+  for (let i = 0; i < userId.length; i++) {
+    hash = userId.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  return USER_COLORS[Math.abs(hash) % USER_COLORS.length];
+};
+
+const ProjectChat = ({ projectId, memberRoles }: { projectId: string, memberRoles?: Array<{ userId: string, role: string }> }) => {
   const { user } = useAuthStore();
   const [messages, setMessages] = useState<Message[]>([]);
   const [newMessage, setNewMessage] = useState('');
@@ -69,65 +88,115 @@ const ProjectChat = ({ projectId }: { projectId: string }) => {
   };
 
   return (
-    <div className="flex flex-col h-[500px] bg-dark-card rounded-xl overflow-hidden border border-dark-card">
-      <div className="p-4 border-b border-dark-bg bg-dark-card">
-        <h3 className="text-lg font-semibold text-white">Project Chat</h3>
+    <div className="flex flex-col h-[600px] bg-secondary rounded-xl overflow-hidden border border-gh">
+      <div className="p-4 border-b border-gh bg-secondary shadow-sm flex items-center gap-3">
+        <span className="text-2xl text-muted-text">#</span>
+        <h3 className="text-base font-bold text-white tracking-wide">project-chat</h3>
       </div>
       
-      <div className="flex-1 overflow-y-auto p-4 space-y-4">
+      <div className="flex-1 overflow-y-auto p-4 space-y-1 custom-scrollbar">
         {loading ? (
-            <p className="text-center text-gray-500">Loading chat...</p>
+            <div className="flex flex-col items-center justify-center h-full space-y-4">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+                <p className="text-muted-text text-sm font-medium">Loading history...</p>
+            </div>
         ) : (
-            messages.map((msg) => {
+            messages.map((msg, index) => {
                 const isMe = msg.userId._id === user?._id;
                 const username = msg.userId.username;
                 const avatar = msg.userId.avatar;
+                
+                // Group messages from same user within 5 minutes
+                const prevMsg = messages[index - 1];
+                const isSameUser = prevMsg && prevMsg.userId._id === msg.userId._id;
+                const timeDiff = prevMsg ? (new Date(msg.createdAt).getTime() - new Date(prevMsg.createdAt).getTime()) / 1000 / 60 : 60;
+                const isGrouped = isSameUser && timeDiff < 5;
 
                 return (
-                    <div key={msg._id} className={`flex gap-2 ${isMe ? 'flex-row-reverse' : 'flex-row'}`}>
-                         <div className="flex-shrink-0">
-                             <img 
-                                src={avatar || 'https://via.placeholder.com/32'} 
-                                alt={username}
-                                className="w-8 h-8 rounded-full"
-                             />
-                         </div>
-                         <div className={`max-w-[70%] rounded-lg p-3 relative group/msg ${
-                             isMe ? 'bg-primary text-white' : 'bg-dark-bg text-gray-200'
-                         }`}>
-                             {!isMe && <p className="text-xs text-gray-400 mb-1">{username}</p>}
-                             {isMe && (
-                                 <button 
-                                     onClick={() => handleDeleteMessage(msg._id)}
-                                     className="absolute -left-8 top-1/2 -translate-y-1/2 text-gray-500 hover:text-red-500 opacity-0 group-hover/msg:opacity-100 transition-opacity"
-                                     title="Delete message"
-                                 >
-                                     🗑️
-                                 </button>
-                             )}
-                             <p className="break-words">{msg.content}</p>
-                             <span className={`text-[10px] block mt-1 text-right ${isMe ? 'text-blue-200' : 'text-gray-500'}`}>
-                                 {new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                             </span>
-                         </div>
+                    <div 
+                        key={msg._id} 
+                        className={`group relative flex items-start gap-4 px-4 py-[2px] -mx-4 hover:bg-card-bg transition-colors ${!isGrouped ? 'mt-4' : ''}`}
+                    >
+                        {!isGrouped ? (
+                            <div className="flex-shrink-0 mt-1">
+                                <img 
+                                    src={avatar || 'https://placehold.co/40'} 
+                                    alt={username}
+                                    className="w-10 h-10 rounded-full hover:shadow-lg transition-shadow cursor-pointer"
+                                />
+                            </div>
+                        ) : (
+                            <div className="w-10 flex-shrink-0 text-[10px] text-muted-text opacity-0 group-hover:opacity-100 text-center mt-1">
+                                {new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })}
+                            </div>
+                        )}
+
+                        <div className="flex-1 min-w-0">
+                            {!isGrouped && (
+                                <div className="flex items-baseline gap-2 mb-1">
+                                    <span 
+                                        className="font-bold hover:underline cursor-pointer"
+                                        style={{ color: getUserColor(msg.userId._id) }}
+                                    >
+                                        {username}
+                                    </span>
+                                    {memberRoles?.find(mr => mr.userId === msg.userId._id) && (
+                                        <span className="text-[10px] bg-card-bg text-muted-text px-1.5 py-0.5 rounded font-bold uppercase tracking-wider">
+                                            {memberRoles.find(mr => mr.userId === msg.userId._id)?.role}
+                                        </span>
+                                    )}
+                                    <span className="text-[10px] text-muted-text font-medium">
+                                        {new Date(msg.createdAt).toLocaleDateString() === new Date().toLocaleDateString() 
+                                            ? `Today at ${new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                                            : new Date(msg.createdAt).toLocaleDateString()
+                                        }
+                                    </span>
+                                </div>
+                            )}
+                            <div className="flex items-start justify-between gap-4">
+                                <p className="text-[#dbdee1] leading-[1.375rem] break-words whitespace-pre-wrap">
+                                    {msg.content}
+                                </p>
+                                
+                                {isMe && (
+                                    <div className="opacity-0 group-hover:opacity-100 transition-opacity absolute right-4 top-2 bg-secondary border border-gh rounded shadow-xl flex overflow-hidden">
+                                        <button 
+                                            onClick={() => handleDeleteMessage(msg._id)}
+                                            className="p-2 hover:bg-[#da373c] text-muted-text hover:text-white transition-colors"
+                                            title="Delete Message"
+                                        >
+                                            🗑️
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
                     </div>
                 );
             })
         )}
         <div ref={messagesEndRef} />
       </div>
-      <form onSubmit={handleSendMessage} className="p-4 border-t border-dark-bg bg-dark-card">
-        <div className="flex gap-2">
+
+      <form onSubmit={handleSendMessage} className="px-4 pb-6 pt-2 bg-secondary">
+        <div className="relative flex items-center">
             <input
                 type="text"
                 value={newMessage}
                 onChange={(e) => setNewMessage(e.target.value)}
-                placeholder="Type a message..."
-                className="flex-1 bg-dark-bg text-white rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-primary"
+                placeholder={`Message #project-chat`}
+                className="w-full bg-card-bg text-[#dbdee1] text-sm rounded-lg px-4 py-3 focus:outline-none placeholder-muted-text focus:ring-1 focus:ring-primary/30"
             />
-            <Button variant="primary" type="submit" disabled={!newMessage.trim()}>
-                Send
-            </Button>
+            <div className="absolute right-3 flex items-center gap-2">
+                <Button 
+                    variant="primary" 
+                    type="submit" 
+                    disabled={!newMessage.trim()}
+                    className="!py-1.5 !px-3 !text-xs !rounded-md"
+                >
+                    Send
+                </Button>
+            </div>
         </div>
       </form>
     </div>

@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import Card from '../../components/Card';
 import Button from '../../components/Button';
 import { FileUpload } from '../../components/FileUpload';
-import { MultiImageUpload } from '../../components/MultiImageUpload';
 import { useUIStore } from '../../app/store';
 import axiosInstance from '../../services/axios';
 
@@ -16,8 +15,6 @@ const CreateProject = () => {
     description: '',
     longDescription: '',
     synopsis: '',
-    projectReport: '',
-    media: [] as string[],
     technologies: '',
   });
 
@@ -28,10 +25,6 @@ const CreateProject = () => {
 
   const handleFileUpload = (field: string, url: string) => {
     setFormData(prev => ({ ...prev, [field]: url }));
-  };
-
-  const handleMediaUpload = (urls: string[]) => {
-    setFormData(prev => ({ ...prev, media: urls }));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -49,8 +42,6 @@ const CreateProject = () => {
         description: formData.description,
         longDescription: formData.longDescription,
         synopsis: formData.synopsis,
-        projectReport: formData.projectReport,
-        media: formData.media,
         requiredTechStack,
       });
 
@@ -65,8 +56,9 @@ const CreateProject = () => {
   };
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <h1 className="section-title">Create New Project</h1>
+    <div className="max-w-7xl mx-auto px-6 py-12">
+      <div className="max-w-3xl mx-auto">
+        <h1 className="text-4xl font-extrabold text-white mb-8 tracking-tight">Create New Project</h1>
 
       <Card className="max-w-2xl mx-auto">
         <form onSubmit={handleSubmit} className="space-y-8">
@@ -97,23 +89,11 @@ const CreateProject = () => {
               />
             </div>
 
-            <FileUpload 
-              label="Project Synopsis (Text/PDF)"
-              onUpload={(url) => handleFileUpload('synopsis', url)}
-              accept=".txt,.pdf,.doc,.docx"
-            />
-
-            <FileUpload 
-              label="Initial Project Report"
-              onUpload={(url) => handleFileUpload('projectReport', url)}
-              accept=".pdf,.doc,.docx"
-            />
-
             <div className="md:col-span-2">
-              <MultiImageUpload 
-                label="Project Media / Screenshots"
-                onUpload={handleMediaUpload}
-                maxFiles={4}
+              <FileUpload 
+                label="Project Synopsis (Optional, PDF/Doc/Text)"
+                onUpload={(url) => handleFileUpload('synopsis', url)}
+                accept=".txt,.pdf,.doc,.docx"
               />
             </div>
 
@@ -159,6 +139,7 @@ const CreateProject = () => {
           </div>
         </form>
       </Card>
+      </div>
     </div>
   );
 };

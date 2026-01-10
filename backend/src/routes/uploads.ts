@@ -1,10 +1,10 @@
 import { Router } from 'express'
 import { upload } from '../middleware/upload'
-import { auth } from '../middleware/auth'
+import { authenticate } from '../middleware/auth'
 
 const router = Router()
 
-router.post('/single', auth, (req, res, next) => {
+router.post('/single', authenticate, (req, res) => {
   upload.single('file')(req, res, (err) => {
     if (err) {
       return res.status(400).json({ message: err.message })
@@ -15,7 +15,7 @@ router.post('/single', auth, (req, res, next) => {
     }
     
     const fileUrl = `${req.protocol}://${req.get('host')}/uploads/${req.file.filename}`
-    res.json({
+    return res.json({
       message: 'File uploaded successfully',
       url: fileUrl,
       filename: req.file.filename
@@ -23,7 +23,7 @@ router.post('/single', auth, (req, res, next) => {
   })
 })
 
-router.post('/multiple', auth, (req, res, next) => {
+router.post('/multiple', authenticate, (req, res) => {
   upload.array('files', 10)(req, res, (err) => {
     if (err) {
       return res.status(400).json({ message: err.message })
@@ -36,7 +36,7 @@ router.post('/multiple', auth, (req, res, next) => {
     const files = req.files as Express.Multer.File[]
     const urls = files.map(file => `${req.protocol}://${req.get('host')}/uploads/${file.filename}`)
 
-    res.json({
+    return res.json({
       message: 'Files uploaded successfully',
       urls
     })

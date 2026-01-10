@@ -64,7 +64,11 @@ export class AuthService {
 
   async refreshAccessToken(refreshToken: string): Promise<string> {
     const payload = verifyRefreshToken(refreshToken)
-    return generateAccessToken(payload)
+    // Only pass the required fields to generate a new token
+    return generateAccessToken({
+      userId: payload.userId,
+      email: payload.email,
+    })
   }
 
   async getUserById(userId: string): Promise<IUser | null> {

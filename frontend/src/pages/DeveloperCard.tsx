@@ -10,15 +10,19 @@ export function DeveloperCard({
   _id,
   username,
   bio = '',
+  headline = '',
   avatar,
   skills = [],
   experienceLevel,
   availability,
   socialLinks,
+  email,
   className
 }: DeveloperCardProps) {
   if (!_id || !username) return null;
 
+  const displayBio = bio || headline || 'Full-stack software engineer passionate about building innovative solutions and user-centric applications.';
+  
   const initials = username.substring(0, 2).toUpperCase();
   const avatarGradient = [
     'from-primary to-purple-600',
@@ -42,12 +46,16 @@ export function DeveloperCard({
                     src={avatar}
                     alt={username}
                     className="h-16 w-16 rounded-2xl border-2 border-white/10 shrink-0 object-cover shadow-2xl"
+                    onError={(e) => {
+                      (e.target as HTMLImageElement).style.display = 'none';
+                      (e.target as HTMLImageElement).nextElementSibling?.classList.remove('hidden');
+                      (e.target as HTMLImageElement).nextElementSibling?.classList.add('flex');
+                    }}
                   />
-                ) : (
-                  <div className={`h-16 w-16 rounded-2xl bg-gradient-to-br ${avatarGradient} flex items-center justify-center text-white font-bold text-xl shadow-lg border border-white/20`}>
-                    {initials}
-                  </div>
-                )}
+                ) : null}
+                <div className={`h-16 w-16 rounded-2xl bg-gradient-to-br ${avatarGradient} items-center justify-center text-white font-bold text-xl shadow-lg border border-white/20 ${avatar ? 'hidden' : 'flex'}`}>
+                  {initials}
+                </div>
                 {availability === 'OPEN' && (
                   <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-green-500 border-2 border-[#0f1115] rounded-full shadow-lg" />
                 )}
@@ -68,7 +76,7 @@ export function DeveloperCard({
                   <p className="text-xs font-medium text-primary/70 uppercase tracking-widest">{experienceLevel} Specialist</p>
                 )}
                 <p className="text-sm text-gray-400 line-clamp-2 mt-2 leading-relaxed">
-                  {bio || 'Full-stack software engineer passionate about building innovative solutions and user-centric applications.'}
+                  {displayBio}
                 </p>
               </div>
             </div>
@@ -104,6 +112,14 @@ export function DeveloperCard({
             {socialLinks.portfolio && (
               <a href={socialLinks.portfolio} target="_blank" rel="noopener noreferrer" className="text-gray-400 hover:text-primary transition-all hover:scale-110">
                 <svg className="w-5 h-5 fill-none stroke-current stroke-2" viewBox="0 0 24 24" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+              </a>
+            )}
+            {email && (
+              <a href={`mailto:${email}`} className="text-gray-400 hover:text-primary transition-all hover:scale-110 ml-auto flex items-center gap-1.5 group/email">
+                <span className="text-xs font-bold uppercase tracking-wider opacity-0 group-hover/email:opacity-100 transition-opacity">Contact</span>
+                <svg className="w-5 h-5 fill-none stroke-current stroke-2" viewBox="0 0 24 24" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/>
+                </svg>
               </a>
             )}
           </div>

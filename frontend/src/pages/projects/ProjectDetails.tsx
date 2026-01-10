@@ -1,18 +1,19 @@
 import { useState, useEffect } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import Card from "../../components/Card";
 import Button from "../../components/Button";
 import ProjectChat from "../../components/ProjectChat";
 import { FileUpload } from "../../components/FileUpload";
 import { MultiImageUpload } from "../../components/MultiImageUpload";
+import { Rating } from "../../components/Rating";
 import axiosInstance from "../../services/axios";
-import { useAuthStore } from "../../app/store";
+import { useAuthStore, useUIStore } from "../../app/store";
 import type { Project } from "../../types";
 
 export default function ProjectDetails() {
   const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
   const { user } = useAuthStore();
+  const { addNotification } = useUIStore();
   const [project, setProject] = useState<Project | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -21,18 +22,115 @@ export default function ProjectDetails() {
   const [showCompleteModal, setShowCompleteModal] = useState(false);
   const [completionData, setCompletionData] = useState({ 
     deploymentLink: '', 
+    githubLink: '',
     media: [] as string[],
-    projectReport: ''
+    projectReport: '',
+    synopsis: ''
   });
   const [completionLoading, setCompletionLoading] = useState(false);
+  const [reopenLoading, setReopenLoading] = useState(false);
+  const [ratingLoading, setRatingLoading] = useState(false);
+  const [editingRole, setEditingRole] = useState<{ userId: string, role: string } | null>(null);
+  const [isEditingAbout, setIsEditingAbout] = useState(false);
+  const [aboutData, setAboutData] = useState({ description: '', longDescription: '' });
+  const [aboutLoading, setAboutLoading] = useState(false);
+  const [commentContent, setCommentContent] = useState('');
+  const [commentLoading, setCommentLoading] = useState(false);
+
+  const roles = ['Frontend', 'Backend', 'UI/UX', 'Fullstack', 'Mobile', 'DevOps', 'QA', 'DB', 'Member'];
+
+  const handleComment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user || !project || !commentContent.trim()) return;
+    setCommentLoading(true);
+    try {
+      const { data } = await axiosInstance.post(`/projects/${id}/comment`, { content: commentContent });
+      setProject({ ...project, comments: data.project.comments });
+      setCommentContent('');
+      addNotification('Comment added!', 'success');
+    } catch (err: any) {
+      console.error("Failed to add comment", err);
+      addNotification('Failed to add comment', 'error');
+    } finally {
+      setCommentLoading(false);
+    }
+  };
+
+  const handleRate = async (rating: number) => {
+    if (!user || !project) return;
+    setRatingLoading(true);
+    try {
+      const { data } = await axiosInstance.post(`/projects/${id}/rate`, { rating });
+      setProject({ 
+        ...project, 
+        averageRating: data.project.averageRating,
+        totalRatings: data.project.totalRatings,
+        ratings: data.project.ratings
+      });
+      addNotification('Rating submitted!', 'success');
+    } catch (err: any) {
+      console.error("Failed to rate project", err);
+      addNotification(err.response?.data?.message || 'Failed to submit rating', 'error');
+    } finally {
+      setRatingLoading(false);
+    }
+  };
+
+  const handleUpdateAbout = async () => {
+    if (!project) return;
+    setAboutLoading(true);
+    try {
+      await axiosInstance.put(`/projects/${id}`, aboutData);
+      setProject({ ...project, ...aboutData });
+      setIsEditingAbout(false);
+      addNotification('Project updated successfully', 'success');
+    } catch (err) {
+      console.error("Failed to update project", err);
+      addNotification('Failed to update project', 'error');
+    } finally {
+      setAboutLoading(false);
+    }
+  };
+
+  const handleUpdateRole = async (userId: string, role: string) => {
+    try {
+      await axiosInstance.post(`/projects/${id}/update-role`, { userId, role });
+      setProject(prev => {
+        if (!prev) return null;
+        const newMemberRoles = [...(prev.memberRoles || [])];
+        const roleIndex = newMemberRoles.findIndex(mr => mr.userId === userId);
+        if (roleIndex > -1) {
+          newMemberRoles[roleIndex].role = role;
+        } else {
+          newMemberRoles.push({ userId, role });
+        }
+        return { ...prev, memberRoles: newMemberRoles };
+      });
+      setEditingRole(null);
+      addNotification('Role updated successfully', 'success');
+    } catch (err) {
+      console.error("Failed to update role", err);
+      addNotification('Failed to update role', 'error');
+    }
+  };
 
   useEffect(() => {
     const fetchProject = async () => {
       try {
         const { data } = await axiosInstance.get(`/projects/${id}`);
         setProject(data);
-        
-        // Check if user has already requested
+        setCompletionData(prev => ({
+          ...prev,
+          synopsis: data.synopsis || '',
+          deploymentLink: data.deploymentLink || '',
+          githubLink: data.githubLink || '',
+          projectReport: data.projectReport || '',
+          media: data.media || []
+        }));
+        setAboutData({
+          description: data.description || '',
+          longDescription: data.longDescription || ''
+        });
         if (user && data.joinRequests) {
             const hasPendingRequest = data.joinRequests.some(
                 (req: any) => {
@@ -72,18 +170,26 @@ export default function ProjectDetails() {
   const handleCompleteProject = async () => {
     if (!project || !user) return;
     
+    if (completionData.media.length < 4) {
+      addNotification('Please add at least 4 images to showcase your project', 'warning');
+      return;
+    }
+    
     setCompletionLoading(true);
     try {
       const { data } = await axiosInstance.post(`/projects/${id}/complete`, {
         deploymentLink: completionData.deploymentLink,
+        githubLink: completionData.githubLink,
         media: completionData.media,
-        projectReport: completionData.projectReport
+        projectReport: completionData.projectReport,
+        synopsis: completionData.synopsis
       });
       
       setProject({ 
         ...project, 
         status: 'COMPLETED', 
         deploymentLink: data.project.deploymentLink, 
+        githubLink: data.project.githubLink,
         media: data.project.media,
         synopsis: data.project.synopsis,
         projectReport: data.project.projectReport
@@ -96,8 +202,32 @@ export default function ProjectDetails() {
     }
   };
 
+  const handleReopenProject = async () => {
+    if (!project || !user) return;
+    if (!window.confirm('Are you sure you want to resubmit (reopen) this project? It will be moved back to IN_PROGRESS status.')) return;
+
+    setReopenLoading(true);
+    try {
+      const { data } = await axiosInstance.post(`/projects/${id}/reopen`);
+      setProject({ 
+        ...project, 
+        status: data.project.status
+      });
+      addNotification('Project reopened successfully', 'success');
+    } catch (err) {
+      console.error("Failed to reopen project", err);
+      addNotification('Failed to reopen project', 'error');
+    } finally {
+      setReopenLoading(false);
+    }
+  };
+
   const handleReportUpload = (url: string) => {
     setCompletionData(prev => ({ ...prev, projectReport: url }));
+  };
+
+  const handleSynopsisUpload = (url: string) => {
+    setCompletionData(prev => ({ ...prev, synopsis: url }));
   };
 
   const handleMediaUpload = (urls: string[]) => {
@@ -106,7 +236,7 @@ export default function ProjectDetails() {
 
   if (isLoading) {
     return (
-      <div className="container mx-auto px-4 py-8">
+      <div className="max-w-7xl mx-auto px-6 py-12">
         <div className="text-center py-12 text-gray-400">Loading project...</div>
       </div>
     );
@@ -114,7 +244,7 @@ export default function ProjectDetails() {
 
   if (error || !project) {
     return (
-      <div className="container mx-auto px-4 py-8">
+      <div className="max-w-7xl mx-auto px-6 py-12">
         <div className="text-center py-12 text-red-400">{error || "Project not found"}</div>
       </div>
     );
@@ -125,12 +255,21 @@ export default function ProjectDetails() {
   const canJoin = user && !isOwner && !isMember && project.status === 'OPEN';
 
   return (
-    <div>
-      <h1 className="section-title mb-4">{project.title}</h1>
+    <div className="max-w-7xl mx-auto px-6 py-12">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+        <h1 className="section-title mb-0">{project.title}</h1>
+        <Rating 
+          initialRating={project.averageRating} 
+          totalRatings={project.totalRatings}
+          onRate={handleRate}
+          readonly={isOwner || isMember || !user}
+          size="lg"
+        />
+      </div>
 
       <Card className="mb-8">
         <div className="mb-6">
-          <p className="text-gray-300 mb-4">{project.description}</p>
+          <p className="text-muted-text mb-4">{project.description}</p>
           <div className="flex flex-wrap gap-2">
             {project.requiredTechStack.map((tech) => (
               <span key={tech} className="text-xs bg-primary/20 text-primary px-3 py-1 rounded">
@@ -140,13 +279,26 @@ export default function ProjectDetails() {
           </div>
         </div>
 
-        <div className="border-t border-dark-card pt-6">
+        <div className="border-t border-gh pt-6">
           <div className="flex justify-between items-center mb-4">
             <h3 className="text-lg font-semibold text-white">Project Info</h3>
-            {isOwner && project.status !== 'COMPLETED' && (
-              <Button size="sm" onClick={() => setShowCompleteModal(true)}>
-                Mark as Complete
-              </Button>
+            {isOwner && (
+              <div className="flex gap-2">
+                {project.status === 'COMPLETED' ? (
+                  <>
+                    <Button size="sm" variant="secondary" onClick={() => setShowCompleteModal(true)}>
+                      Edit Showcase
+                    </Button>
+                    <Button size="sm" variant="primary" onClick={handleReopenProject} loading={reopenLoading}>
+                      Resubmit Project
+                    </Button>
+                  </>
+                ) : (
+                  <Button size="sm" onClick={() => setShowCompleteModal(true)}>
+                    Mark as Complete
+                  </Button>
+                )}
+              </div>
             )}
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -169,6 +321,19 @@ export default function ProjectDetails() {
                 </a>
               </div>
             )}
+            {project.githubLink && (
+              <div>
+                <p className="text-sm text-gray-400">GitHub</p>
+                <a 
+                  href={project.githubLink} 
+                  target="_blank" 
+                  rel="noopener noreferrer" 
+                  className="text-primary hover:underline font-semibold block truncate"
+                >
+                  Source Code
+                </a>
+              </div>
+            )}
             <div>
               <p className="text-sm text-gray-400">Created</p>
               <p className="text-white font-semibold">{new Date(project.createdAt).toLocaleDateString()}</p>
@@ -183,11 +348,70 @@ export default function ProjectDetails() {
 
       {/* About Section */}
       <Card className="mb-8">
-        <h3 className="text-lg font-semibold text-white mb-4">About</h3>
-        <div className="prose prose-invert max-w-none">
-          <p className="text-gray-300 whitespace-pre-wrap">
-            {project.longDescription || project.description}
-          </p>
+        <div className="flex justify-between items-center mb-4">
+          <h3 className="text-lg font-semibold text-white">About</h3>
+          {isOwner && !isEditingAbout && (
+            <Button size="sm" variant="secondary" onClick={() => setIsEditingAbout(true)}>
+              Edit About
+            </Button>
+          )}
+        </div>
+        
+        <div className="prose prose-invert max-w-none space-y-6">
+          {isEditingAbout ? (
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-semibold text-gray-400 mb-1">Short Description</label>
+                <input 
+                  className="input-field" 
+                  value={aboutData.description}
+                  onChange={(e) => setAboutData({ ...aboutData, description: e.target.value })}
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-gray-400 mb-1">Long Description</label>
+                <textarea 
+                  className="input-field min-h-[200px]" 
+                  value={aboutData.longDescription}
+                  onChange={(e) => setAboutData({ ...aboutData, longDescription: e.target.value })}
+                />
+              </div>
+              <div className="flex gap-2 justify-end">
+                <Button variant="secondary" size="sm" onClick={() => setIsEditingAbout(false)}>
+                  Cancel
+                </Button>
+                <Button size="sm" onClick={handleUpdateAbout} loading={aboutLoading}>
+                  Save Changes
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <>
+              {project.synopsis && (
+                <div className="bg-secondary/50 p-4 rounded-lg border border-primary/20 flex items-center justify-between group hover:border-primary/40 transition-colors">
+                  <div className="flex items-center gap-3">
+                    <span className="text-xl">📄</span>
+                    <div>
+                      <p className="text-sm font-semibold text-white">Project Synopsis</p>
+                      <p className="text-xs text-gray-500">Overview of project goals and scope</p>
+                    </div>
+                  </div>
+                  <a 
+                    href={project.synopsis} 
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                    className="text-primary hover:text-primary-light font-semibold text-sm flex items-center gap-1"
+                  >
+                    View Document
+                    <span className="text-xs">↗</span>
+                  </a>
+                </div>
+              )}
+              <p className="text-muted-text whitespace-pre-wrap">
+                {project.longDescription || project.description}
+              </p>
+            </>
+          )}
         </div>
       </Card>
 
@@ -195,7 +419,7 @@ export default function ProjectDetails() {
       {canJoin && (
         <Card className="mb-8">
           <h3 className="text-lg font-semibold text-white mb-4">Join This Project</h3>
-          <p className="text-gray-300 mb-4">
+          <p className="text-muted-text mb-4">
             Interested in working on this project? Send a request to the owner.
           </p>
           <div>
@@ -214,10 +438,10 @@ export default function ProjectDetails() {
         <h3 className="text-lg font-semibold text-white mb-6">Team</h3>
         <div className="space-y-4">
           {/* Owner */}
-          <div className="flex items-center justify-between p-4 bg-dark-card rounded">
+          <div className="flex items-center justify-between p-4 bg-card-bg rounded border border-gh/50">
             <div className="flex items-center gap-3">
               <img
-                src={(typeof project.owner === 'object' ? project.owner.avatar : '') || "https://via.placeholder.com/150"}
+                src={(typeof project.owner === 'object' ? project.owner.avatar : '') || "https://placehold.co/150"}
                 alt={typeof project.owner === 'object' ? project.owner.username : 'Owner'}
                 className="w-10 h-10 rounded-full"
               />
@@ -233,73 +457,170 @@ export default function ProjectDetails() {
           {/* Team Members */}
           {project.members
             .filter(member => member._id !== (typeof project.owner === 'string' ? project.owner : project.owner._id)) // Filter out owner if they are in members list
-            .map((member) => (
-            <div key={member._id} className="flex items-center justify-between p-4 bg-dark-card rounded">
-              <div className="flex items-center gap-3">
-                <img
-                  src={member.avatar || "https://via.placeholder.com/150"}
-                  alt={member.username}
-                  className="w-10 h-10 rounded-full"
+            .map((member) => {
+              const memberRole = project.memberRoles?.find(mr => mr.userId === member._id)?.role || 'Member';
+              const isEditingThis = editingRole?.userId === member._id;
+
+              return (
+                <div key={member._id} className="flex items-center justify-between p-4 bg-dark-card rounded">
+                  <div className="flex items-center gap-3">
+                    <img
+                      src={member.avatar || "https://placehold.co/150"}
+                      alt={member.username}
+                      className="w-10 h-10 rounded-full"
+                    />
+                    <div>
+                      <p className="text-white font-semibold">{member.username}</p>
+                      {isEditingThis ? (
+                        <select
+                          className="bg-[#383a40] text-xs text-white border-none rounded px-2 py-1 mt-1 focus:ring-1 focus:ring-primary outline-none"
+                          value={editingRole.role}
+                          onChange={(e) => setEditingRole({ userId: member._id, role: e.target.value })}
+                          onBlur={() => handleUpdateRole(member._id, editingRole.role)}
+                          autoFocus
+                        >
+                          {roles.map(r => <option key={r} value={r}>{r}</option>)}
+                        </select>
+                      ) : (
+                        <div className="flex items-center gap-2">
+                          <p className="text-sm text-gray-400">{memberRole}</p>
+                          {isOwner && (
+                            <button 
+                              onClick={() => setEditingRole({ userId: member._id, role: memberRole })}
+                              className="text-[10px] text-primary hover:underline"
+                            >
+                              Edit
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+        </div>
+      </Card>
+
+      {/* Community Insights / Comments */}
+      <Card className="mb-8">
+        <h3 className="text-lg font-semibold text-white mb-6 flex items-center gap-2">
+          <span>💬</span> Community Insights
+        </h3>
+        
+        {user ? (
+          <form onSubmit={handleComment} className="mb-8">
+            <div className="flex gap-4">
+              <img
+                src={user.avatar || 'https://placehold.co/40'}
+                alt={user.username}
+                className="w-10 h-10 rounded-full border border-gh"
+              />
+              <div className="flex-1">
+                <textarea
+                  value={commentContent}
+                  onChange={(e) => setCommentContent(e.target.value)}
+                  placeholder="Share your thoughts or ask a question about this project..."
+                  className="input-field min-h-[100px] mb-2"
                 />
-                <div>
-                  <p className="text-white font-semibold">{member.username}</p>
-                  <p className="text-sm text-gray-400">Member</p>
+                <div className="flex justify-end">
+                  <Button 
+                    variant="primary" 
+                    type="submit" 
+                    disabled={!commentContent.trim() || commentLoading}
+                    loading={commentLoading}
+                  >
+                    Post Insight
+                  </Button>
                 </div>
               </div>
             </div>
-          ))}
+          </form>
+        ) : (
+          <div className="p-4 bg-secondary/50 rounded-lg border border-gh text-center mb-8">
+            <p className="text-muted-text">Please sign in to share your insights.</p>
+          </div>
+        )}
+
+        <div className="space-y-6">
+          {project.comments && project.comments.length > 0 ? (
+            project.comments.map((comment) => (
+              <div key={comment._id} className="flex gap-4">
+                <img
+                  src={comment.userId.avatar || 'https://placehold.co/40'}
+                  alt={comment.userId.username}
+                  className="w-10 h-10 rounded-full border border-gh shrink-0"
+                />
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="font-bold text-white text-sm">{comment.userId.username}</span>
+                    <span className="text-[10px] text-gray-500">
+                      {new Date(comment.createdAt).toLocaleDateString()}
+                    </span>
+                  </div>
+                  <p className="text-gray-300 text-sm leading-relaxed whitespace-pre-wrap">
+                    {comment.content}
+                  </p>
+                </div>
+              </div>
+            ))
+          ) : (
+            <p className="text-center py-6 text-gray-500 text-sm italic">
+              No insights yet. Be the first to share your thoughts!
+            </p>
+          )}
         </div>
       </Card>
 
       {(isOwner || isMember) && (
         <div className="mb-8">
-           <ProjectChat projectId={project._id} />
+           <ProjectChat projectId={project._id} memberRoles={project.memberRoles} />
         </div>
       )}
 
       {/* Project Showcase */}
-      {project.status === 'COMPLETED' && (project.synopsis || project.projectReport || (project.media && project.media.length > 0)) && (
+      {project.status === 'COMPLETED' && (project.projectReport || (project.media && project.media.length > 0)) && (
         <Card className="mb-8">
           <div className="flex items-center gap-2 mb-6">
             <span className="text-2xl">🏆</span>
             <h2 className="text-2xl font-bold text-white">Project Showcase</h2>
           </div>
 
-          {project.synopsis && (
-            <div className="mb-8">
-              <h3 className="text-lg font-semibold text-primary mb-2">Synopsis</h3>
-              <div className="bg-dark-bg/50 p-4 rounded-lg border border-primary/30 flex items-center justify-between">
-                <span className="text-gray-300">Project Synopsis Document</span>
-                <a 
-                  href={project.synopsis} 
-                  target="_blank" 
-                  rel="noopener noreferrer"
-                  className="text-primary hover:text-primary-light font-semibold flex items-center gap-2"
-                >
-                  View File 📄
-                </a>
-              </div>
-            </div>
-          )}
-
           {project.media && project.media.length > 0 && (
             <div className="mb-8">
               <h3 className="text-lg font-semibold text-white mb-4">Media & Screenshots</h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {project.media.map((url, index) => (
-                  <img 
-                    key={index} 
-                    src={url} 
-                    alt={`Showcase ${index + 1}`} 
-                    className="rounded-lg w-full h-64 object-cover border border-dark-card hover:scale-[1.02] transition-transform"
-                  />
-                ))}
+              <div className="relative overflow-hidden group/marquee">
+                <div className="flex gap-4 animate-marquee py-2 w-max">
+                  {/* First set of images */}
+                  {project.media.map((url, index) => (
+                    <div key={`media-1-${index}`} className="flex-shrink-0">
+                      <img 
+                        src={url} 
+                        alt={`Showcase ${index + 1}`} 
+                        className="rounded-lg h-64 w-auto object-contain border border-gh shadow-lg hover:scale-[1.02] transition-transform"
+                      />
+                    </div>
+                  ))}
+                  {/* Duplicate set for seamless looping */}
+                  {project.media.map((url, index) => (
+                    <div key={`media-2-${index}`} className="flex-shrink-0">
+                      <img 
+                        src={url} 
+                        alt={`Showcase ${index + 1} clone`} 
+                        className="rounded-lg h-64 w-auto object-contain border border-gh shadow-lg hover:scale-[1.02] transition-transform"
+                      />
+                    </div>
+                  ))}
+                </div>
+                {/* Gradient Masks for fade effect */}
+                <div className="absolute inset-y-0 left-0 w-20 bg-gradient-to-r from-[#0d1117] to-transparent z-10 pointer-events-none" />
+                <div className="absolute inset-y-0 right-0 w-20 bg-gradient-to-l from-[#0d1117] to-transparent z-10 pointer-events-none" />
               </div>
             </div>
           )}
 
           {project.projectReport && (
-            <div>
+            <div className="mb-6">
               <h3 className="text-lg font-semibold text-white mb-2">Project Report</h3>
               <div className="bg-dark-bg p-4 rounded-lg border border-dark-card flex items-center justify-between">
                 <span className="text-gray-300">Detailed Project Report</span>
@@ -314,6 +635,35 @@ export default function ProjectDetails() {
               </div>
             </div>
           )}
+
+          {(project.deploymentLink || project.githubLink) && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {project.deploymentLink && (
+                <a 
+                  href={project.deploymentLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-center gap-3 p-4 bg-primary/10 border border-primary/20 rounded-lg text-primary font-bold hover:bg-primary/20 transition-all group"
+                >
+                  <span>🚀</span>
+                  Launch Application
+                  <span className="group-hover:translate-x-1 transition-transform">→</span>
+                </a>
+              )}
+              {project.githubLink && (
+                <a 
+                  href={project.githubLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-center gap-3 p-4 bg-[#24292e]/50 border border-[#24292e] rounded-lg text-white font-bold hover:bg-[#24292e] transition-all group"
+                >
+                  <svg className="w-5 h-5 fill-current" viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"></path></svg>
+                  View on GitHub
+                  <span className="group-hover:translate-x-1 transition-transform">→</span>
+                </a>
+              )}
+            </div>
+          )}
         </Card>
       )}
 
@@ -321,8 +671,16 @@ export default function ProjectDetails() {
       {showCompleteModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
           <Card className="w-full max-w-lg">
-            <h3 className="text-2xl font-bold text-white mb-6">Complete Project</h3>
-            <div className="space-y-6">
+            <h3 className="text-2xl font-bold text-white mb-6">
+              {project.status === 'COMPLETED' ? 'Edit Showcase' : 'Complete Project'}
+            </h3>
+            <div className="space-y-6 max-h-[80vh] overflow-y-auto pr-2">
+              <FileUpload 
+                label={project.status === 'COMPLETED' ? "Update Project Synopsis (Optional)" : "Project Synopsis (Optional)"}
+                onUpload={handleSynopsisUpload}
+                accept=".pdf,.doc,.docx,.txt"
+              />
+
               <div>
                 <label className="block text-sm font-semibold text-gray-300 mb-2">Deployment Link</label>
                 <input 
@@ -334,26 +692,38 @@ export default function ProjectDetails() {
                 />
               </div>
 
+              <div>
+                <label className="block text-sm font-semibold text-gray-300 mb-2">GitHub Link (Optional)</label>
+                <input 
+                  type="url"
+                  value={completionData.githubLink}
+                  onChange={(e) => setCompletionData({ ...completionData, githubLink: e.target.value })}
+                  placeholder="https://github.com/username/repo"
+                  className="input-field"
+                />
+              </div>
+
               <FileUpload 
-                label="Final Project Report (PDF/Doc)"
+                label={project.status === 'COMPLETED' ? "Update Final Project Report" : "Final Project Report (PDF/Doc)"}
                 onUpload={handleReportUpload}
                 accept=".pdf,.doc,.docx"
               />
 
               <MultiImageUpload 
-                label="Showcase Media / Screenshots"
+                label={project.status === 'COMPLETED' ? "Update Showcase Media" : "Showcase Media / Screenshots"}
                 onUpload={handleMediaUpload}
-                maxFiles={4}
+                value={completionData.media}
+                maxFiles={8}
               />
 
-              <div className="flex gap-3 pt-6">
+              <div className="flex gap-3 pt-6 pb-2">
                 <Button 
                   variant="primary" 
                   className="flex-1"
                   onClick={handleCompleteProject}
                   loading={completionLoading}
                 >
-                  Confirm & Showcase
+                  {project.status === 'COMPLETED' ? 'Save Changes' : 'Confirm & Showcase'}
                 </Button>
                 <Button 
                   variant="secondary" 

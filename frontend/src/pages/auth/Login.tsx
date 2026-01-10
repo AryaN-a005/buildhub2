@@ -65,6 +65,11 @@ const Login = () => {
     <div className="min-h-screen bg-secondary flex items-center justify-center p-4">
       <Card className="w-full max-w-md">
         <div className="mb-8">
+          <Link to="/" className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-gray-800 border border-gray-700 mb-6 group hover:border-primary transition-colors">
+            <span className="text-xl font-black tracking-tighter text-white">
+              b<span className="text-gray-500">.</span>H
+            </span>
+          </Link>
           <h1 className="text-3xl font-bold text-white mb-2">Welcome Back</h1>
           <p className="text-gray-400">Sign in to your BuildHub account</p>
         </div>

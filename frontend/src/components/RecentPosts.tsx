@@ -54,7 +54,7 @@ const RecentPosts = () => {
               </div>
               <div className="flex items-center gap-3 mt-4">
                 <img
-                  src={post.author.avatar || 'https://via.placeholder.com/32'}
+                  src={post.author.avatar || 'https://placehold.co/32'}
                   alt={post.author.username}
                   className="w-8 h-8 rounded-full"
                 />

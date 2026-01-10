@@ -110,16 +110,16 @@ const ManageProject = () => {
   };
 
   return (
-    <div>
+    <div className="max-w-7xl mx-auto px-6 py-12">
       <Link to="/my-projects" className="text-primary hover:text-primary/80 mb-6 inline-block">
         ← Back to My Projects
       </Link>
 
       <Card className="mb-8">
-        <h1 className="text-3xl font-bold text-white mb-2">{project.title}</h1>
-        <p className="text-gray-400 mb-6">{project.description}</p>
+        <h1 className="section-title mb-2">{project.title}</h1>
+        <p className="text-muted-text mb-6">{project.description}</p>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-6 border-t border-dark-card">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-6 border-t border-gh">
           <div>
             <h3 className="text-sm font-semibold text-gray-400 mb-2">Status</h3>
             <p className={`text-lg font-bold ${
@@ -168,7 +168,7 @@ const ManageProject = () => {
                 <div key={userId} className="flex items-center justify-between p-4 bg-dark-bg rounded-lg">
                   <div className="flex items-center gap-4">
                     <img
-                      src={requestUser?.avatar || 'https://via.placeholder.com/48'}
+                      src={requestUser?.avatar || 'https://placehold.co/48'}
                       alt={requestUser?.username || 'User'}
                       className="w-12 h-12 rounded-full"
                     />
@@ -215,7 +215,7 @@ const ManageProject = () => {
               <div key={memberIdStr} className="flex items-center justify-between p-4 bg-dark-bg rounded-lg">
                 <div className="flex items-center gap-4">
                   <img
-                    src={member?.avatar || 'https://via.placeholder.com/48'}
+                    src={member?.avatar || 'https://placehold.co/48'}
                     alt={member?.username || 'user'}
                     className="w-12 h-12 rounded-full"
                   />

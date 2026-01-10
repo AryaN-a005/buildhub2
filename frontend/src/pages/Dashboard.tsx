@@ -60,7 +60,7 @@ export default function Dashboard() {
 
   if (isLoading) {
     return (
-      <div className="container mx-auto px-4 py-8">
+      <div className="max-w-7xl mx-auto px-6 py-12">
         <Card>
           <div className="text-center py-12">
             <p className="text-gray-400">Loading dashboard...</p>
@@ -72,7 +72,7 @@ export default function Dashboard() {
 
   if (error) {
     return (
-      <div className="container mx-auto px-4 py-8">
+      <div className="max-w-7xl mx-auto px-6 py-12">
         <Card>
           <div className="text-center py-12">
             <p className="text-red-400">{error}</p>
@@ -83,16 +83,16 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8">
+    <div className="max-w-7xl mx-auto px-6 py-12">
       <div className="flex items-center justify-between mb-8">
         <div>
-          <h1 className="text-3xl font-bold text-white mb-2">Dashboard</h1>
-          <p className="text-gray-400">
+          <h1 className="section-title mb-2">Dashboard</h1>
+          <p className="text-muted-text">
             Welcome back! Here's what's happening with your projects.
           </p>
         </div>
         <Link to="/create-project">
-          <Button variant="primary">+ New Project</Button>
+          <Button variant="primary" className="px-6">+ New Project</Button>
         </Link>
       </div>
 
@@ -116,7 +116,7 @@ export default function Dashboard() {
                 <p className="text-gray-400 text-sm">No projects yet. Create one to get started!</p>
               ) : (
                 projects.slice(0, 3).map((project) => (
-                  <div key={project._id} className="p-4 rounded-lg border border-dark-card bg-card-bg hover:border-primary/50 transition-colors">
+                  <div key={project._id} className="p-4 rounded-lg border border-gh bg-card-bg hover:border-primary/50 transition-colors">
                     <Link to={`/projects/${project._id}`}>
                       <h4 className="font-semibold text-white hover:text-primary">{project.title}</h4>
                       <p className="text-sm text-gray-400 truncate">{project.description}</p>
@@ -148,8 +148,8 @@ export default function Dashboard() {
                 <p className="text-gray-400 text-sm">Add skills to your profile to get recommendations!</p>
               ) : (
                 recommendedProjects.slice(0, 3).map((project) => (
-                  <div key={project._id} className="flex items-start gap-3 text-sm p-3 rounded-lg hover:bg-dark-bg/50 transition-colors">
-                    <div className="h-10 w-10 rounded-full bg-dark-card flex items-center justify-center text-sm font-medium shrink-0 border border-dark-card">
+                  <div key={project._id} className="flex items-start gap-3 text-sm p-3 rounded-lg hover:bg-secondary/50 transition-colors">
+                    <div className="h-10 w-10 rounded-full bg-card-bg flex items-center justify-center text-sm font-medium shrink-0 border border-gh">
                       {project.title.slice(0, 2).toUpperCase()}
                     </div>
                     <div className="flex-1 min-w-0">

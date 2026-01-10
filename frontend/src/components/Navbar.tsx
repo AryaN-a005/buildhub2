@@ -56,14 +56,13 @@ export default function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-dark-card bg-card-bg">
+    <header className="sticky top-0 z-50 w-full border-b border-gh bg-card-bg">
       <div className="max-w-7xl mx-auto px-6 flex h-16 items-center justify-between">
         <div className="flex items-center gap-8">
-          <Link to="/" className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary">
-              <span className="font-mono text-lg font-bold text-white">B</span>
-            </div>
-            <span className="text-xl font-bold">buildHub</span>
+          <Link to="/" className="flex items-center gap-1 group">
+            <span className="text-2xl font-black tracking-tighter text-white">
+              build<span className="text-gray-500 group-hover:text-primary transition-colors">Hub</span>
+            </span>
           </Link>
 
           {!isAuthPage && (

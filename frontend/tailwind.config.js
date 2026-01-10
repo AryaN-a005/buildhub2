@@ -6,12 +6,14 @@ export default {
   theme: {
     extend: {
       colors: {
-        primary: '#6366F1',
-        secondary: '#0F172A',
-        'card-bg': '#020617',
-        accent: '#22C55E',
-        'dark-bg': '#0F172A',
-        'dark-card': '#1E293B',
+        primary: '#1f6feb',
+        secondary: '#0d1117',
+        'card-bg': '#161b22',
+        accent: '#238636',
+        'dark-bg': '#0d1117',
+        'dark-card': '#161b22',
+        gh: '#30363d',
+        'muted-text': '#8b949e',
       },
     },
   },
