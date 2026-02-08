@@ -21,7 +21,7 @@ export function DeveloperCard({
 }: DeveloperCardProps) {
   if (!_id || !username) return null;
 
-  const displayBio = bio || headline || 'Full-stack software engineer passionate about building innovative solutions and user-centric applications.';
+  const displayBio = bio || headline;
   
   const initials = username.substring(0, 2).toUpperCase();
   const avatarGradient = [
@@ -75,9 +75,11 @@ export function DeveloperCard({
                 {experienceLevel && (
                   <p className="text-xs font-medium text-primary/70 uppercase tracking-widest">{experienceLevel} Specialist</p>
                 )}
-                <p className="text-sm text-gray-400 line-clamp-2 mt-2 leading-relaxed">
-                  {displayBio}
-                </p>
+                {displayBio && (
+                  <p className="text-sm text-gray-400 line-clamp-2 mt-2 leading-relaxed">
+                    {displayBio}
+                  </p>
+                )}
               </div>
             </div>
             <div className="h-10 w-10 rounded-full border border-white/10 flex items-center justify-center group-hover:bg-primary group-hover:border-primary transition-all duration-300">

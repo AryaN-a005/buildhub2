@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document } from 'mongoose'
+import { IComment } from './Comment'
 
 export interface IJoinRequest {
   _id: mongoose.Types.ObjectId
@@ -21,19 +22,12 @@ export interface IRating {
   updatedAt: Date
 }
 
-export interface IProjectComment {
-  _id: mongoose.Types.ObjectId
-  userId: mongoose.Types.ObjectId
-  content: string
-  createdAt: Date
-  updatedAt: Date
-}
-
 export interface IProject extends Document {
   title: string
   description: string
   longDescription?: string
   thumbnail?: string
+  thumbnailPublicId?: string
   owner: mongoose.Types.ObjectId
   members: mongoose.Types.ObjectId[]
   requiredTechStack: string[]
@@ -48,14 +42,17 @@ export interface IProject extends Document {
   deploymentLink?: string
   githubLink?: string
   media?: string[]
+  mediaPublicIds?: string[]
   synopsis?: string
+  synopsisPublicId?: string
   projectReport?: string
+  projectReportPublicId?: string
   joinRequests: mongoose.Types.DocumentArray<IJoinRequest>
   memberRoles: mongoose.Types.DocumentArray<IMemberRole>
   ratings: mongoose.Types.DocumentArray<IRating>
   averageRating: number
   totalRatings: number
-  comments: mongoose.Types.DocumentArray<IProjectComment>
+  comments: IComment[]
   createdAt: Date
   updatedAt: Date
 }
@@ -109,22 +106,6 @@ const RatingSchema = new Schema(
   { timestamps: true }
 )
 
-const ProjectCommentSchema = new Schema(
-  {
-    userId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'User',
-      required: true,
-    },
-    content: {
-      type: String,
-      required: true,
-      trim: true,
-    },
-  },
-  { timestamps: true }
-)
-
 const ProjectSchema = new Schema<IProject>(
   {
     title: {
@@ -140,6 +121,9 @@ const ProjectSchema = new Schema<IProject>(
       type: String,
     },
     thumbnail: {
+      type: String,
+    },
+    thumbnailPublicId: {
       type: String,
     },
     owner: {
@@ -202,10 +186,20 @@ const ProjectSchema = new Schema<IProject>(
       type: [String],
       default: [],
     },
+    mediaPublicIds: {
+      type: [String],
+      default: [],
+    },
     synopsis: {
       type: String,
     },
+    synopsisPublicId: {
+      type: String,
+    },
     projectReport: {
+      type: String,
+    },
+    projectReportPublicId: {
       type: String,
     },
     joinRequests: {
@@ -227,10 +221,6 @@ const ProjectSchema = new Schema<IProject>(
     totalRatings: {
       type: Number,
       default: 0,
-    },
-    comments: {
-      type: [ProjectCommentSchema],
-      default: [],
     },
   },
   {

@@ -2,10 +2,13 @@ import multer from 'multer'
 import path from 'path'
 import { v2 as cloudinary } from 'cloudinary'
 
+import dotenv from 'dotenv'
+dotenv.config()
+
 cloudinary.config({
-  cloud_name: 'duqayfpfp',
-  api_key: '546141348863815',
-  api_secret: 'Fs39vWe4N6tm56TxOFnCmCKC2L0',
+  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+  api_key: process.env.CLOUDINARY_API_KEY,
+  api_secret: process.env.CLOUDINARY_API_SECRET,
 })
 
 const storage = multer.memoryStorage()
@@ -13,7 +16,7 @@ const storage = multer.memoryStorage()
 export const upload = multer({
   storage,
   limits: {
-    fileSize: 10 * 1024 * 1024,
+    fileSize: 2 * 1024 * 1024, // 2MB max for any file
   },
   fileFilter: (_req, file, cb) => {
     const allowedTypes = /jpeg|jpg|png|pdf|doc|docx|txt/
@@ -27,19 +30,66 @@ export const upload = multer({
   },
 })
 
-export const uploadToCloudinary = (buffer: Buffer, filename: string): Promise<string> => {
+export type UploadType = 'avatar' | 'banner' | 'screenshot' | 'attachment'
+
+export const uploadToCloudinary = (
+  buffer: Buffer, 
+  filename: string, 
+  mimetype: string,
+  type: UploadType = 'attachment'
+): Promise<{ url: string, publicId: string }> => {
+  let folder = 'buildhub/others'
+  
+  switch (type) {
+    case 'avatar':
+      folder = 'buildhub/users/avatars'
+      break
+    case 'banner':
+      folder = 'buildhub/projects/banners'
+      break
+    case 'screenshot':
+      folder = 'buildhub/projects/screenshots'
+      break
+    case 'attachment':
+      folder = mimetype.startsWith('image/') ? 'buildhub/projects/media' : 'buildhub/projects/attachments'
+      break
+  }
+  
+  // Strip extension from filename for public_id to avoid double extensions like .png.png
+  const nameWithoutExt = filename.includes('.') 
+    ? filename.split('.').slice(0, -1).join('.') 
+    : filename
+
   return new Promise((resolve, reject) => {
     const stream = cloudinary.uploader.upload_stream(
       {
         resource_type: 'auto',
-        public_id: `buildhub/${filename}`,
+        public_id: `${folder}/${nameWithoutExt}`,
         overwrite: true,
       },
       (error, result) => {
-        if (error) reject(error)
-        else resolve(result?.secure_url || '')
+        if (error) {
+          console.error('Cloudinary upload error:', error)
+          reject(error)
+        } else {
+          resolve({
+            url: result?.secure_url || '',
+            publicId: result?.public_id || ''
+          })
+        }
       }
     )
     stream.end(buffer)
   })
+}
+
+export const deleteFromCloudinary = async (publicId: string): Promise<void> => {
+  if (!publicId) return
+  
+  try {
+    await cloudinary.uploader.destroy(publicId)
+  } catch (error) {
+    console.error('Cloudinary delete error:', error)
+    throw error
+  }
 }

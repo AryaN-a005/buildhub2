@@ -58,7 +58,6 @@ export default function FAQ() {
       {showContact && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
           <Card className="w-full max-w-md text-center">
-            <div className="text-4xl mb-4">📧</div>
             <h3 className="text-2xl font-bold text-white mb-2">Contact Us</h3>
             <p className="text-gray-400 mb-6">
               Have a question or feedback? Reach out to us at:

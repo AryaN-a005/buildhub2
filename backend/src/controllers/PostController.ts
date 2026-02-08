@@ -31,7 +31,7 @@ export class PostController {
     }
   }
   async createPost(req: AuthRequest, res: Response) {
-    const { title, content, type = 'POST', tags, images } = req.body
+    const { title, content, type = 'POST', tags, images, imagePublicIds } = req.body
 
     const post = await PostService.createPost(
       req.userId!,
@@ -40,6 +40,7 @@ export class PostController {
       type,
       tags || [],
       images || [],
+      imagePublicIds || [],
     )
 
     res.status(201).json({
@@ -73,9 +74,9 @@ export class PostController {
         images: post.images,
         author: this.formatAuthor(post.userId),
         likes: post.likes,
-        comments: post.comments,
+        comments: post.comments || [],
         likeCount: post.likes.length,
-        commentCount: post.comments.length,
+        commentCount: (post.comments || []).length,
         createdAt: post.createdAt,
       },
     })
@@ -105,7 +106,7 @@ export class PostController {
         images: post.images,
         author: this.formatAuthor(post.userId),
         likeCount: post.likes.length,
-        commentCount: post.comments.length,
+        commentCount: (post.comments || []).length,
         createdAt: post.createdAt,
       })),
     })
@@ -128,7 +129,7 @@ export class PostController {
         images: post.images,
         author: this.formatAuthor(post.userId),
         likeCount: post.likes.length,
-        commentCount: post.comments.length,
+        commentCount: (post.comments || []).length,
         createdAt: post.createdAt,
       })),
     })
@@ -151,7 +152,7 @@ export class PostController {
         images: post.images,
         author: this.formatAuthor(post.userId),
         likeCount: post.likes.length,
-        commentCount: post.comments.length,
+        commentCount: (post.comments || []).length,
         createdAt: post.createdAt,
       })),
     })
@@ -182,8 +183,39 @@ export class PostController {
       message: 'Comment added',
       post: {
         _id: post._id.toString(),
-        commentCount: post.comments.length,
-        comments: post.comments,
+        commentCount: (post.comments || []).length,
+        comments: post.comments || [],
+      },
+    })
+  }
+
+  async updateComment(req: AuthRequest, res: Response) {
+    const { postId, commentId } = req.params
+    const { content } = req.body
+
+    const post = await PostService.updateComment(postId, commentId, req.userId!, content)
+
+    res.json({
+      message: 'Comment updated',
+      post: {
+        _id: post._id.toString(),
+        commentCount: (post.comments || []).length,
+        comments: post.comments || [],
+      },
+    })
+  }
+
+  async deleteComment(req: AuthRequest, res: Response) {
+    const { postId, commentId } = req.params
+
+    const post = await PostService.deleteComment(postId, commentId, req.userId!)
+
+    res.json({
+      message: 'Comment deleted',
+      post: {
+        _id: post._id.toString(),
+        commentCount: (post.comments || []).length,
+        comments: post.comments || [],
       },
     })
   }

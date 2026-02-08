@@ -1,14 +1,7 @@
 import { Request, Response, NextFunction } from 'express'
+import { AppError, ValidationError } from '../utils/errors'
 
-export class AppError extends Error {
-  constructor(
-    public statusCode: number,
-    public message: string,
-  ) {
-    super(message)
-    Error.captureStackTrace(this, this.constructor)
-  }
-}
+export { AppError }
 
 export const errorHandler = (
   err: Error | AppError,
@@ -16,6 +9,14 @@ export const errorHandler = (
   res: Response,
   _next: NextFunction,
 ) => {
+  if (err instanceof ValidationError) {
+    return res.status(err.statusCode).json({
+      message: err.message,
+      errors: err.errors,
+      status: err.statusCode,
+    })
+  }
+
   if (err instanceof AppError) {
     return res.status(err.statusCode).json({
       message: err.message,

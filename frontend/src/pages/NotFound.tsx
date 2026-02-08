@@ -7,43 +7,11 @@ import Card from "../components/Card";
 export default function NotFound() {
   const location = useLocation();
 
-  useEffect(() => {
-    const logNotFoundError = async () => {
-      const timestamp = new Date().toISOString();
-      const referrer = document.referrer;
-      const userAgent = navigator.userAgent;
-
-      console.error("404 Error", {
-        path: location.pathname,
-        timestamp,
-        referrer: referrer || "direct",
-        userAgent,
-      });
-
-      try {
-        await fetch('/api/logs/404', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            path: location.pathname,
-            timestamp,
-            referrer: referrer || "direct",
-            userAgent,
-          }),
-        });
-      } catch (error) {
-        console.warn("Failed to log 404 error to server", error);
-      }
-    };
-
-    logNotFoundError();
-  }, [location.pathname]);
-
   return (
     <Layout>
       <div className="container mx-auto px-4 py-8">
         <div className="text-center mb-8">
-          <h1 className="text-5xl font-bold mb-4">404</h1>
+          <h1 className="text-5xl font-bold mb-4 text-white">404</h1>
           <p className="text-gray-400 mb-4">
             The page you're looking for doesn't exist or has been moved.
           </p>

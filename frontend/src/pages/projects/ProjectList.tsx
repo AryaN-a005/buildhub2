@@ -47,9 +47,9 @@ export default function Projects() {
     const matchesSearch =
       project.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       project.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      project.requiredTechStack.some((tech) =>
+      project.requiredTechStack?.some((tech) =>
         tech.toLowerCase().includes(searchQuery.toLowerCase())
-      );
+      ) || false;
 
     if (selectedCategory === "All") {
       return matchesSearch;
@@ -59,9 +59,9 @@ export default function Projects() {
     // Check if project has ANY of the tech in the category
     // Or maybe if the user manually tagged it? 
     // Since we don't have explicit category field, we infer from tech stack.
-    const matchesCategory = project.requiredTechStack.some((tech) =>
+    const matchesCategory = project.requiredTechStack?.some((tech) =>
       categoryTechs.some((ct) => ct.toLowerCase() === tech.toLowerCase())
-    );
+    ) || false;
 
     return matchesSearch && matchesCategory;
   });
@@ -84,15 +84,15 @@ export default function Projects() {
 
   return (
     <div className="max-w-7xl mx-auto px-6 py-12">
-      <div className="flex justify-between items-center mb-8">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
         <div className="flex items-center gap-3">
           <div className="text-primary">
             <ProjectsIcon />
           </div>
           <h1 className="section-title mb-0">Projects</h1>
         </div>
-        <Link to="/create-project">
-          <Button variant="primary" className="px-6">+ New Project</Button>
+        <Link to="/create-project" className="w-full sm:w-auto">
+          <Button variant="primary" className="w-full sm:px-6">+ New Project</Button>
         </Link>
       </div>
 
@@ -136,9 +136,10 @@ export default function Projects() {
               id={project._id}
               title={project.title}
               description={project.description}
+              thumbnail={project.thumbnail}
               synopsis={project.synopsis}
               techStack={project.requiredTechStack}
-              isOwner={project.owner._id === user?._id}
+              isOwner={project.owner && (typeof project.owner === 'string' ? project.owner === user?._id : project.owner._id === user?._id)}
             />
           ))}
         </div>

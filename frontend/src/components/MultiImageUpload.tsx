@@ -3,8 +3,8 @@ import axiosInstance from '../services/axios';
 import { AxiosError } from 'axios';
 
 interface MultiImageUploadProps {
-  onUpload: (urls: string[]) => void;
-  value?: string[];
+  onUpload: (files: { url: string; publicId: string }[]) => void;
+  value?: { url: string; publicId: string }[];
   label: string;
   maxFiles?: number;
   className?: string;
@@ -19,7 +19,7 @@ export const MultiImageUpload: React.FC<MultiImageUploadProps> = ({
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isUploading, setIsUploading] = useState(false);
-  const [previews, setPreviews] = useState<string[]>(value);
+  const [previews, setPreviews] = useState<{ url: string; publicId: string }[]>(value);
 
   useEffect(() => {
     setPreviews(value);
@@ -31,6 +31,16 @@ export const MultiImageUpload: React.FC<MultiImageUploadProps> = ({
 
     if (previews.length + files.length > maxFiles) {
       alert(`You can only upload up to ${maxFiles} images in total.`);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      return;
+    }
+
+    // Check individual file sizes (2MB max)
+    const MAX_IMAGE_SIZE = 2 * 1024 * 1024;
+    const oversizedFiles = files.filter(file => file.size > MAX_IMAGE_SIZE);
+    if (oversizedFiles.length > 0) {
+      alert(`Some images are too large. Maximum size per image is 2MB.`);
+      if (fileInputRef.current) fileInputRef.current.value = '';
       return;
     }
 
@@ -43,9 +53,9 @@ export const MultiImageUpload: React.FC<MultiImageUploadProps> = ({
 
     try {
       const { data } = await axiosInstance.post('/uploads/multiple', formData);
-      const newUrls = [...previews, ...data.urls];
-      setPreviews(newUrls);
-      onUpload(newUrls);
+      const newFiles = [...previews, ...data.files];
+      setPreviews(newFiles);
+      onUpload(newFiles);
     } catch (error) {
       console.error('Upload failed:', error);
       const axiosError = error as AxiosError<{ message?: string }>;
@@ -80,9 +90,9 @@ export const MultiImageUpload: React.FC<MultiImageUploadProps> = ({
         
         {previews.length > 0 && (
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4">
-            {previews.map((url, i) => (
+            {previews.map((file, i) => (
               <div key={i} className="relative group">
-                <img src={url} alt="preview" className="h-20 w-full object-cover rounded-lg border border-white/10" />
+                <img src={file.url} alt="preview" className="h-20 w-full object-cover rounded-lg border border-white/10" />
                 <button 
                   onClick={(e) => {
                     e.stopPropagation();

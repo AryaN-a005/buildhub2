@@ -1,10 +1,5 @@
 import mongoose, { Schema, Document } from 'mongoose'
-
-export interface IComment {
-  userId: mongoose.Types.ObjectId
-  content: string
-  createdAt: Date
-}
+import { IComment } from './Comment'
 
 export interface IPost extends Document {
   userId: mongoose.Types.ObjectId
@@ -13,27 +8,12 @@ export interface IPost extends Document {
   type: 'POST' | 'QUESTION' | 'NEWS' | 'UPDATE'
   tags: string[]
   images: string[]
+  imagePublicIds?: string[]
   likes: mongoose.Types.ObjectId[]
   comments: IComment[]
   createdAt: Date
   updatedAt: Date
 }
-
-const CommentSchema = new Schema<IComment>(
-  {
-    userId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'User',
-      required: true,
-    },
-    content: {
-      type: String,
-      required: true,
-      trim: true,
-    },
-  },
-  { timestamps: { createdAt: true, updatedAt: false } }
-)
 
 const PostSchema = new Schema<IPost>(
   {
@@ -64,13 +44,13 @@ const PostSchema = new Schema<IPost>(
       type: [String],
       default: [],
     },
+    imagePublicIds: {
+      type: [String],
+      default: [],
+    },
     likes: {
       type: [mongoose.Schema.Types.ObjectId],
       ref: 'User',
-      default: [],
-    },
-    comments: {
-      type: [CommentSchema],
       default: [],
     },
   },

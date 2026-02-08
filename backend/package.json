@@ -9,7 +9,8 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "lint": "eslint src --ext .ts",
-    "type-check": "tsc --noEmit"
+    "type-check": "tsc --noEmit",
+    "db:clean": "tsc && node dist/cleanup.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

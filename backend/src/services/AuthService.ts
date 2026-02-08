@@ -5,7 +5,7 @@ import {
   verifyRefreshToken,
   TokenPayload,
 } from '../utils/jwt'
-import { AppError } from '../middleware/errorHandler'
+import { AppError } from '../utils/errors'
 
 export class AuthService {
   async register(

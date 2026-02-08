@@ -11,7 +11,9 @@ const RecentPosts = () => {
       try {
         const { data } = await axiosInstance.get('/posts');
         const postsArray = Array.isArray(data.data) ? data.data : [];
-        setPosts(postsArray.slice(0, 3));
+        // Filter out orphaned posts and take first 3
+        const validPosts = postsArray.filter((post: Post) => post.author);
+        setPosts(validPosts.slice(0, 3));
       } catch (error) {
         console.error('Failed to fetch posts', error);
       } finally {

@@ -1,3 +1,4 @@
+import path from 'path'
 import express from 'express'
 import cors from 'cors'
 import helmet from 'helmet'
@@ -23,14 +24,14 @@ app.use(cors({
   credentials: true,
 }))
 
-app.use(express.json({ limit: '50mb' }))
-app.use(express.urlencoded({ limit: '50mb', extended: true }))
+app.use(express.json({ limit: '1mb' }))
+app.use(express.urlencoded({ limit: '1mb', extended: true }))
 app.use(cookieParser())
 
 // Rate limiting
 const generalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100, // limit each IP to 100 requests per windowMs
+  max: 500, // Increased for development
   message: { message: 'Too many requests, please try again later.' },
   standardHeaders: true,
   legacyHeaders: false,
@@ -44,13 +45,25 @@ const authLimiter = rateLimit({
   legacyHeaders: false,
 })
 
-app.use('/api/', generalLimiter)
+const uploadLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, // 1 hour
+  max: 50, // limit each IP to 50 uploads per hour
+  message: { message: 'Upload limit reached, please try again later.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+})
+
+app.use('/api', generalLimiter)
 app.use('/api/auth', authLimiter)
+app.use('/api/uploads', uploadLimiter)
 
 app.get('/health', (_req, res) => {
   res.json({ status: 'OK', timestamp: new Date().toISOString() })
 })
 
+app.use('/uploads', express.static(path.join(__dirname, '../uploads')))
+
+// Routes
 app.use('/api/auth', authRoutes)
 app.use('/api/users', userRoutes)
 app.use('/api/projects', projectRoutes)

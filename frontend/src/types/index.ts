@@ -3,6 +3,7 @@ export interface User {
   username: string;
   email?: string;
   avatar?: string;
+  avatarPublicId?: string;
   bio?: string;
   headline?: string;
   location?: string;
@@ -32,6 +33,7 @@ export interface Project {
   description: string;
   longDescription?: string;
   thumbnail?: string;
+  thumbnailPublicId?: string;
   requiredTechStack: string[];
   owner: User;
   members: User[];
@@ -43,8 +45,11 @@ export interface Project {
   deploymentLink?: string;
   githubLink?: string;
   media?: string[];
+  mediaPublicIds?: string[];
   synopsis?: string;
+  synopsisPublicId?: string;
   projectReport?: string;
+  projectReportPublicId?: string;
   joinRequests?: Array<{
     userId: string | User;
     status: 'PENDING' | 'ACCEPTED' | 'REJECTED';
@@ -89,6 +94,7 @@ export interface Post {
   type: 'POST' | 'QUESTION' | 'NEWS' | 'UPDATE';
   tags: string[];
   images?: string[];
+  imagePublicIds?: string[];
   author: {
     _id: string;
     username: string;

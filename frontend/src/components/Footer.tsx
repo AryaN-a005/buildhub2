@@ -43,7 +43,7 @@ const Footer = () => {
         </div>
         <div className="mt-8 pt-6 border-t border-[#30363d] flex flex-col md:flex-row justify-between items-center gap-4">
           <p className="text-gray-500 text-xs">
-            Made with <span className="text-red-500 mx-1">❤️</span> by Aryan
+            Built by Aryan
           </p>
           <p className="text-gray-500 text-xs">
             Empowering developers to build together.

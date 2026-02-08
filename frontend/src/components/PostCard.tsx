@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import Card from './Card';
 import type { Post } from '../types';
+import LikeIcon from '../icons/like';
+import CommentIcon from '../icons/comment';
 
 interface PostCardProps {
   post: Post;
@@ -111,19 +113,19 @@ const PostCard = ({
         </div>
       )}
 
-      <div className="flex gap-6 text-gray-400 pt-4 border-t border-gh">
+      <div className="flex gap-6 text-gray-400 pt-4 border-t border-gh text-sm">
         <button
           onClick={handleLikeClick}
           className="hover:text-primary transition-colors flex items-center gap-2 group"
         >
-          <span className="group-hover:scale-110 transition-transform">👍</span>
+          <LikeIcon />
           <span className="group-hover:text-primary">{post.likeCount}</span>
         </button>
         <button
           onClick={handleCommentClick}
           className="hover:text-primary transition-colors flex items-center gap-2 group"
         >
-          <span className="group-hover:scale-110 transition-transform">💬</span>
+          <CommentIcon />
           <span className="group-hover:text-primary">{post.commentCount}</span>
         </button>
       </div>

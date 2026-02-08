@@ -5,6 +5,7 @@ import axiosInstance from '../services/axios';
 import type { User, Project, Post } from '../types';
 import SkillsIcon from '../icons/skills';
 import ProfileStrengthIcon from '../icons/profileStrength';
+import EmailIcon from '../icons/email';
 
 const Profile = () => {
   const { username } = useParams<{ username: string }>();
@@ -88,7 +89,9 @@ const Profile = () => {
                 {/* Social links could go here */}
             </div>
             
-            <p className="text-muted-text text-lg mb-6 leading-relaxed">{profile.bio || "No bio provided."}</p>
+            {profile.bio && (
+              <p className="text-muted-text text-lg mb-6 leading-relaxed">{profile.bio}</p>
+            )}
 
             {profile.socialLinks && (
                 <div className="flex gap-4 mb-6 text-sm">
@@ -105,8 +108,9 @@ const Profile = () => {
                         <a href={profile.socialLinks.portfolio} target="_blank" rel="noopener noreferrer" className="text-gray-400 hover:text-primary transition-colors">Portfolio</a>
                     )}
                     {profile.email && (
-                        <a href={`mailto:${profile.email}`} className="text-primary hover:text-primary/80 transition-colors font-bold ml-auto flex items-center gap-1">
-                          Contact via Email ✉️
+                        <a href={`mailto:${profile.email}`} className="text-primary hover:text-primary/80 transition-colors font-bold ml-auto flex items-center gap-2">
+                          <EmailIcon />
+                          Contact via Email
                         </a>
                     )}
                 </div>
@@ -194,10 +198,10 @@ const Profile = () => {
                           {post.type}
                         </span>
                         <span className="flex items-center gap-1 text-muted-text">
-                          ❤️ {post.likeCount}
+                          Likes {post.likeCount}
                         </span>
                         <span className="flex items-center gap-1 text-muted-text">
-                          💬 {post.commentCount}
+                          Comments {post.commentCount}
                         </span>
                       </div>
                     </Link>

@@ -1,6 +1,6 @@
 import Message, { IMessage } from '../models/Message'
 import Project from '../models/Project'
-import { AppError } from '../middleware/errorHandler'
+import { AppError } from '../utils/errors'
 
 export class MessageService {
   async createMessage(

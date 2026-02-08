@@ -2,7 +2,7 @@ import { Router } from 'express'
 import ProjectController from '../controllers/ProjectController'
 import { authenticate } from '../middleware/auth'
 import { asyncHandler } from '../middleware/errorHandler'
-import { validate } from '../middleware/validate'
+import { validate, validateObjectId } from '../middleware/validate'
 import { 
   createProjectSchema, 
   updateProjectSchema, 
@@ -11,6 +11,7 @@ import {
   joinProjectSchema,
   approveRequestSchema,
   updateRoleSchema,
+  completeProjectSchema,
 } from '../validations/project.validation'
 
 // Project routes
@@ -29,48 +30,56 @@ router.get('/user/:userId', asyncHandler((req, res) => ProjectController.getPubl
 router.post(
   '/:projectId/join',
   authenticate,
+  validateObjectId('projectId'),
   validate(joinProjectSchema),
   asyncHandler((req, res) => ProjectController.requestToJoin(req, res)),
 )
 router.post(
   '/:projectId/accept-request',
   authenticate,
+  validateObjectId('projectId'),
   validate(approveRequestSchema),
   asyncHandler((req, res) => ProjectController.acceptJoinRequest(req, res)),
 )
 router.post(
   '/:projectId/reject-request',
   authenticate,
+  validateObjectId('projectId'),
   validate(approveRequestSchema),
   asyncHandler((req, res) => ProjectController.rejectJoinRequest(req, res)),
 )
 router.post(
   '/:projectId/leave',
   authenticate,
+  validateObjectId('projectId'),
   validate(joinProjectSchema),
   asyncHandler((req, res) => ProjectController.leaveProject(req, res)),
 )
 router.post(
   '/:projectId/remove-member',
   authenticate,
+  validateObjectId('projectId'),
   validate(approveRequestSchema),
   asyncHandler((req, res) => ProjectController.removeMember(req, res)),
 )
 router.post(
   '/:projectId/complete',
   authenticate,
-  validate(joinProjectSchema),
+  validateObjectId('projectId'),
+  validate(completeProjectSchema),
   asyncHandler((req, res) => ProjectController.completeProject(req, res)),
 )
 router.post(
   '/:projectId/reopen',
   authenticate,
+  validateObjectId('projectId'),
   validate(joinProjectSchema),
   asyncHandler((req, res) => ProjectController.reopenProject(req, res)),
 )
 router.post(
   '/:projectId/update-role',
   authenticate,
+  validateObjectId('projectId'),
   validate(updateRoleSchema),
   asyncHandler((req, res) => ProjectController.updateMemberRole(req, res)),
 )
@@ -78,6 +87,7 @@ router.post(
 router.post(
   '/:projectId/rate',
   authenticate,
+  validateObjectId('projectId'),
   validate(rateProjectSchema),
   asyncHandler((req, res) => ProjectController.rateProject(req, res)),
 )
@@ -85,6 +95,7 @@ router.post(
 router.post(
   '/:projectId/comment',
   authenticate,
+  validateObjectId('projectId'),
   validate(commentSchema),
   asyncHandler((req, res) => ProjectController.addComment(req, res)),
 )
@@ -92,6 +103,7 @@ router.post(
 router.put(
   '/:projectId/comment/:commentId',
   authenticate,
+  validateObjectId(['projectId', 'commentId']),
   validate(commentSchema),
   asyncHandler((req, res) => ProjectController.updateComment(req, res)),
 )
@@ -99,6 +111,7 @@ router.put(
 router.delete(
   '/:projectId/comment/:commentId',
   authenticate,
+  validateObjectId(['projectId', 'commentId']),
   asyncHandler((req, res) => ProjectController.deleteComment(req, res)),
  )
 
@@ -110,10 +123,11 @@ router.get(
 router.put(
   '/:projectId',
   authenticate,
+  validateObjectId('projectId'),
   validate(updateProjectSchema),
   asyncHandler((req, res) => ProjectController.updateProject(req, res)),
 )
 
-router.get('/:projectId', asyncHandler((req, res) => ProjectController.getProject(req, res)))
+router.get('/:projectId', validateObjectId('projectId'), asyncHandler((req, res) => ProjectController.getProject(req, res)))
 
 export default router

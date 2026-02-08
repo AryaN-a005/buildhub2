@@ -1,6 +1,8 @@
 import Post, { IPost } from '../models/Post'
-import { AppError } from '../middleware/errorHandler'
+import Comment, { IComment } from '../models/Comment'
+import { AppError } from '../utils/errors'
 import mongoose from 'mongoose'
+import { deleteFromCloudinary } from '../middleware/upload'
 
 export class PostService {
   async createPost(
@@ -10,6 +12,7 @@ export class PostService {
     type: 'POST' | 'QUESTION' | 'NEWS' | 'UPDATE',
     tags: string[] = [],
     images: string[] = [],
+    imagePublicIds: string[] = [],
   ): Promise<IPost> {
     const post = new Post({
       userId,
@@ -18,6 +21,7 @@ export class PostService {
       type,
       tags,
       images,
+      imagePublicIds,
     })
 
     await post.save()
@@ -29,13 +33,19 @@ export class PostService {
     const post = await Post.findById(postId)
       .populate('userId', 'username avatar')
       .populate('likes', 'username avatar')
-      .populate('comments.userId', 'username avatar')
 
     if (!post) {
       throw new AppError(404, 'Post not found')
     }
 
-    return post
+    const comments = await Comment.find({ refId: postId, refType: 'Post' })
+      .populate('userId', 'username avatar')
+      .sort({ createdAt: -1 })
+
+    const postObj = post.toObject() as IPost
+    postObj.comments = comments as unknown as IComment[]
+
+    return postObj
   }
 
   async getAllPosts(
@@ -50,32 +60,52 @@ export class PostService {
       query.tags = { $in: tags }
     }
 
-    return Post.find(query)
+    const posts = await Post.find(query)
       .populate('userId', 'username avatar')
       .populate('likes', 'username avatar')
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limit)
+
+    return posts.filter(post => post.userId !== null)
   }
 
-  async getTrendingPosts(limit: number = 20, skip: number = 0): Promise<IPost[]> {
+  async getTrendingPosts(limit: number = 20, skip: number = 0): Promise<any[]> {
     return Post.aggregate([
       {
+        $lookup: {
+          from: 'comments',
+          localField: '_id',
+          foreignField: 'refId',
+          as: 'commentDocs'
+        }
+      },
+      {
         $addFields: {
-          engagement: { $add: [{ $size: '$likes' }, { $size: '$comments' }] },
+          engagement: { 
+            $add: [
+              { $size: { $ifNull: ['$likes', []] } }, 
+              { $size: { $ifNull: ['$commentDocs', []] } }
+            ] 
+          },
         },
       },
       { $sort: { engagement: -1, createdAt: -1 } },
       { $skip: skip },
       { $limit: limit },
+      {
+        $project: {
+          commentDocs: 0
+        }
+      }
     ])
       .then((posts) =>
         Post.populate(posts, [
           { path: 'userId', select: 'username avatar' },
-          { path: 'likes', select: 'username avatar' },
-          { path: 'comments.userId', select: 'username avatar' },
+          { path: 'likes', select: 'username avatar' }
         ]),
       )
+      .then(posts => posts.filter((post: any) => post.userId !== null))
   }
 
   async getUserPosts(userId: string, limit: number = 20): Promise<IPost[]> {
@@ -111,13 +141,51 @@ export class PostService {
       throw new AppError(404, 'Post not found')
     }
 
-    post.comments.push({
-      userId: new mongoose.Types.ObjectId(userId),
+    await Comment.create({
+      userId,
       content,
-      createdAt: new Date(),
+      refId: postId,
+      refType: 'Post',
     })
 
-    await post.save()
+    return this.getPostById(postId)
+  }
+
+  async updateComment(postId: string, commentId: string, userId: string, content: string): Promise<IPost> {
+    const comment = await Comment.findById(commentId)
+    if (!comment) {
+      throw new AppError(404, 'Comment not found')
+    }
+
+    if (comment.userId.toString() !== userId) {
+      throw new AppError(403, 'Not authorized to edit this comment')
+    }
+
+    comment.content = content
+    await comment.save()
+    return this.getPostById(postId)
+  }
+
+  async deleteComment(postId: string, commentId: string, userId: string): Promise<IPost> {
+    const post = await Post.findById(postId)
+    if (!post) {
+      throw new AppError(404, 'Post not found')
+    }
+
+    const comment = await Comment.findById(commentId)
+    if (!comment) {
+      throw new AppError(404, 'Comment not found')
+    }
+
+    // Author of comment or Post owner can delete
+    const isAuthor = comment.userId.toString() === userId
+    const isPostOwner = post.userId.toString() === userId
+
+    if (!isAuthor && !isPostOwner) {
+      throw new AppError(403, 'Not authorized to delete this comment')
+    }
+
+    await Comment.findByIdAndDelete(commentId)
     return this.getPostById(postId)
   }
 
@@ -130,6 +198,16 @@ export class PostService {
     if (post.userId.toString() !== userId) {
       throw new AppError(403, 'You can only delete your own posts')
     }
+
+    // Cleanup Cloudinary images
+    if (post.imagePublicIds && post.imagePublicIds.length > 0) {
+      for (const id of post.imagePublicIds) {
+        await deleteFromCloudinary(id)
+      }
+    }
+
+    // Delete comments associated with the post
+    await Comment.deleteMany({ refId: postId, refType: 'Post' })
 
     await Post.deleteOne({ _id: postId })
   }

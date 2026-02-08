@@ -3,6 +3,7 @@ import socketService from '../services/socket';
 import axiosInstance from '../services/axios';
 import { useAuthStore } from '../app/store';
 import Button from './Button';
+import TrashIcon from '../icons/trash';
 import type { Message } from '../types';
 
 const USER_COLORS = [
@@ -165,7 +166,7 @@ const ProjectChat = ({ projectId, memberRoles }: { projectId: string, memberRole
                                             className="p-2 hover:bg-[#da373c] text-muted-text hover:text-white transition-colors"
                                             title="Delete Message"
                                         >
-                                            🗑️
+                                            <TrashIcon className="w-4 h-4" />
                                         </button>
                                     </div>
                                 )}

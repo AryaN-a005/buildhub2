@@ -4,7 +4,7 @@ import ProjectService from '../services/ProjectService'
 
 export class ProjectController {
   async createProject(req: AuthRequest, res: Response) {
-    const { title, description, longDescription, requiredTechStack, synopsis, requiredSkillsGrouped, lookingForRoles, experienceRequired } = req.body
+    const { title, description, longDescription, thumbnail, requiredTechStack, synopsis, requiredSkillsGrouped, lookingForRoles, experienceRequired } = req.body
 
     const project = await ProjectService.createProject(
       req.userId!,
@@ -12,6 +12,7 @@ export class ProjectController {
       description,
       longDescription || '',
       requiredTechStack || [],
+      thumbnail,
       synopsis,
       requiredSkillsGrouped,
       lookingForRoles,
@@ -24,6 +25,7 @@ export class ProjectController {
         title: project.title,
         description: project.description,
         longDescription: project.longDescription,
+        thumbnail: project.thumbnail,
         synopsis: project.synopsis,
         projectReport: project.projectReport,
         owner: project.owner,
@@ -32,6 +34,9 @@ export class ProjectController {
         status: project.status,
         joinRequests: project.joinRequests,
         memberRoles: project.memberRoles,
+        requiredSkillsGrouped: project.requiredSkillsGrouped,
+        lookingForRoles: project.lookingForRoles,
+        experienceRequired: project.experienceRequired,
       },
     })
   }
@@ -46,6 +51,7 @@ export class ProjectController {
       title: project.title,
       description: project.description,
       longDescription: project.longDescription,
+      thumbnail: project.thumbnail,
       synopsis: project.synopsis,
       projectReport: project.projectReport,
       owner: project.owner,
@@ -58,6 +64,12 @@ export class ProjectController {
       totalRatings: project.totalRatings,
       ratings: project.ratings,
       comments: project.comments,
+      deploymentLink: project.deploymentLink,
+      githubLink: project.githubLink,
+      media: project.media,
+      requiredSkillsGrouped: project.requiredSkillsGrouped,
+      lookingForRoles: project.lookingForRoles,
+      experienceRequired: project.experienceRequired,
       createdAt: project.createdAt,
       updatedAt: project.updatedAt,
     })
@@ -86,6 +98,7 @@ export class ProjectController {
         title: project.title,
         description: project.description,
         longDescription: project.longDescription,
+        thumbnail: project.thumbnail,
         synopsis: project.synopsis,
         projectReport: project.projectReport,
         owner: project.owner,
@@ -94,6 +107,12 @@ export class ProjectController {
         members: project.members,
         memberRoles: project.memberRoles,
         joinRequests: project.joinRequests,
+        deploymentLink: project.deploymentLink,
+        githubLink: project.githubLink,
+        media: project.media,
+        requiredSkillsGrouped: project.requiredSkillsGrouped,
+        lookingForRoles: project.lookingForRoles,
+        experienceRequired: project.experienceRequired,
         createdAt: project.createdAt,
         updatedAt: project.updatedAt,
       }))
@@ -111,6 +130,7 @@ export class ProjectController {
         title: project.title,
         description: project.description,
         longDescription: project.longDescription,
+        thumbnail: project.thumbnail,
         synopsis: project.synopsis,
         projectReport: project.projectReport,
         owner: project.owner,
@@ -119,6 +139,12 @@ export class ProjectController {
         memberRoles: project.memberRoles,
         requiredTechStack: project.requiredTechStack,
         joinRequests: project.joinRequests,
+        deploymentLink: project.deploymentLink,
+        githubLink: project.githubLink,
+        media: project.media,
+        requiredSkillsGrouped: project.requiredSkillsGrouped,
+        lookingForRoles: project.lookingForRoles,
+        experienceRequired: project.experienceRequired,
         createdAt: project.createdAt,
         updatedAt: project.updatedAt,
       }))
@@ -209,6 +235,7 @@ export class ProjectController {
         title: project.title,
         description: project.description,
         longDescription: project.longDescription,
+        thumbnail: project.thumbnail,
         synopsis: project.synopsis,
         projectReport: project.projectReport,
         owner: project.owner,
@@ -217,6 +244,12 @@ export class ProjectController {
         memberRoles: project.memberRoles,
         requiredTechStack: project.requiredTechStack,
         joinRequests: project.joinRequests,
+        deploymentLink: project.deploymentLink,
+        githubLink: project.githubLink,
+        media: project.media,
+        requiredSkillsGrouped: project.requiredSkillsGrouped,
+        lookingForRoles: project.lookingForRoles,
+        experienceRequired: project.experienceRequired,
         createdAt: project.createdAt,
         updatedAt: project.updatedAt,
       }))
@@ -225,7 +258,7 @@ export class ProjectController {
 
   async completeProject(req: AuthRequest, res: Response) {
     const { projectId } = req.params
-    const { deploymentLink, githubLink, media, synopsis, projectReport } = req.body
+    const { deploymentLink, githubLink, media, thumbnail, synopsis, projectReport } = req.body
 
     const project = await ProjectService.completeProject(
       projectId,
@@ -233,33 +266,43 @@ export class ProjectController {
       deploymentLink,
       githubLink,
       media,
+      thumbnail,
       synopsis,
       projectReport,
     )
 
     res.json({
       message: 'Project marked as complete',
-      project: {
-        _id: project._id,
-        status: project.status,
-        deploymentLink: project.deploymentLink,
-        githubLink: project.githubLink,
-        media: project.media,
-        synopsis: project.synopsis,
-        projectReport: project.projectReport,
-      },
+      project,
     })
   }
 
   async updateProject(req: AuthRequest, res: Response) {
     const { projectId } = req.params
-    const { description, longDescription, githubLink, deploymentLink, requiredTechStack, requiredSkillsGrouped, lookingForRoles, experienceRequired } = req.body
+    const { 
+      description, 
+      longDescription, 
+      thumbnail,
+      githubLink, 
+      deploymentLink, 
+      media,
+      synopsis, 
+      projectReport, 
+      requiredTechStack, 
+      requiredSkillsGrouped, 
+      lookingForRoles, 
+      experienceRequired 
+    } = req.body
 
     const project = await ProjectService.updateProject(projectId, req.userId!, {
       description,
       longDescription,
+      thumbnail,
       githubLink,
       deploymentLink,
+      media,
+      synopsis,
+      projectReport,
       requiredTechStack,
       requiredSkillsGrouped,
       lookingForRoles,
@@ -328,11 +371,20 @@ export class ProjectController {
         _id: project._id.toString(),
         title: project.title,
         description: project.description,
+        thumbnail: project.thumbnail,
         requiredTechStack: project.requiredTechStack,
         status: project.status,
         members: project.members,
         averageRating: project.averageRating,
         totalRatings: project.totalRatings,
+        deploymentLink: project.deploymentLink,
+        githubLink: project.githubLink,
+        media: project.media,
+        requiredSkillsGrouped: project.requiredSkillsGrouped,
+        lookingForRoles: project.lookingForRoles,
+        experienceRequired: project.experienceRequired,
+        createdAt: project.createdAt,
+        updatedAt: project.updatedAt,
       }))
     })
   }

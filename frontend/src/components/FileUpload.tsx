@@ -1,9 +1,10 @@
 import React, { useRef, useState } from 'react';
 import axiosInstance from '../services/axios';
 import { AxiosError } from 'axios';
+import LoadingIcon from '../icons/loading';
 
 interface FileUploadProps {
-  onUpload: (url: string) => void;
+  onUpload: (url: string, publicId: string) => void;
   label: string;
   accept?: string;
   className?: string;
@@ -15,7 +16,7 @@ export const FileUpload: React.FC<FileUploadProps> = ({
   label, 
   accept = "image/*,.pdf,.doc,.docx,.txt",
   className = "",
-  maxSizeMB = 10
+  maxSizeMB = 2
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isUploading, setIsUploading] = useState(false);
@@ -27,6 +28,7 @@ export const FileUpload: React.FC<FileUploadProps> = ({
 
     if (file.size > maxSizeMB * 1024 * 1024) {
       alert(`File is too large. Maximum size is ${maxSizeMB}MB.`);
+      if (fileInputRef.current) fileInputRef.current.value = '';
       return;
     }
 
@@ -38,7 +40,7 @@ export const FileUpload: React.FC<FileUploadProps> = ({
 
     try {
       const { data } = await axiosInstance.post('/uploads/single', formData);
-      onUpload(data.url);
+      onUpload(data.url, data.publicId);
     } catch (error) {
       console.error('Upload failed:', error);
       const axiosError = error as AxiosError<{ message?: string }>;
@@ -66,7 +68,7 @@ export const FileUpload: React.FC<FileUploadProps> = ({
         />
         {isUploading ? (
           <div className="flex items-center justify-center gap-2 text-primary">
-            <span className="animate-spin text-xl">⏳</span>
+            <LoadingIcon className="w-5 h-5" />
             <span>Uploading...</span>
           </div>
         ) : fileName ? (

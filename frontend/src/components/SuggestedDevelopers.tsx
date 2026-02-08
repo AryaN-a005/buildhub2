@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react';
 import { AxiosError } from 'axios';
 import axiosInstance from '../services/axios';
 import Card from './Card';
-import Button from './Button';
 
 interface MatchScore {
   userId: string;
@@ -75,84 +74,63 @@ export const SuggestedDevelopers = ({ projectId }: SuggestedDevelopersProps) => 
   }
 
   return (
-    <Card className="mt-8">
-      <div className="mb-6">
-        <h3 className="text-xl font-bold text-white mb-4">
-          Suggested Developers ({suggestions.length})
+    <div className="mt-8">
+      <div className="flex items-center justify-between mb-4">
+        <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wider">
+          Recommended for you
         </h3>
-        <p className="text-gray-400 text-sm mb-6">
-          Based on skill match with your project requirements
-        </p>
+        <span className="text-xs text-primary font-medium">{suggestions.length} potential matches</span>
+      </div>
 
-        <div className="space-y-4">
-          {suggestions.map((suggestion) => (
-            <div
-              key={suggestion.userId}
-              className="p-4 rounded-lg bg-secondary/30 border border-gh/30 hover:border-primary/50 transition-colors"
-            >
-              <div className="flex items-start gap-4">
+      <div className="flex gap-4 overflow-x-auto pb-4 no-scrollbar">
+        {suggestions.map((suggestion) => (
+          <div
+            key={suggestion.userId}
+            onClick={() => window.location.href = `/profile/${suggestion.username}`}
+            className="flex-shrink-0 w-48 p-3 rounded-xl bg-card-bg/50 border border-gh/50 hover:border-primary/50 transition-all cursor-pointer group"
+          >
+            <div className="flex items-center gap-3 mb-3">
+              <div className="relative">
                 <img
                   src={
                     suggestion.avatar ||
-                    `https://placehold.co/50x50/1a1a1a/6366f1?text=${suggestion.username?.[0]?.toUpperCase()}`
+                    `https://placehold.co/40x40/1a1a1a/6366f1?text=${suggestion.username?.[0]?.toUpperCase()}`
                   }
                   alt={suggestion.username}
-                  className="w-12 h-12 rounded-full border border-gh"
+                  className="w-10 h-10 rounded-full border border-gh group-hover:border-primary/50 transition-colors"
                 />
-
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between mb-2">
-                    <h4 className="text-white font-semibold truncate">
-                      {suggestion.username}
-                    </h4>
-                    <div className="text-right">
-                      <div className="text-sm font-bold text-primary">
-                        {suggestion.matchPercentage}% Match
-                      </div>
-                    </div>
-                  </div>
-
-                  {suggestion.headline && (
-                    <p className="text-gray-400 text-sm mb-2 truncate">
-                      {suggestion.headline}
-                    </p>
-                  )}
-
-                  {suggestion.matchedSkills.length > 0 && (
-                    <div className="flex flex-wrap gap-2 mb-3">
-                      {suggestion.matchedSkills.slice(0, 3).map((skill) => (
-                        <span
-                          key={skill}
-                          className="inline-block px-2 py-1 rounded-full text-xs bg-primary/20 text-primary border border-primary/30"
-                        >
-                          {skill}
-                        </span>
-                      ))}
-                      {suggestion.matchedSkills.length > 3 && (
-                        <span className="inline-block px-2 py-1 text-xs text-gray-400">
-                          +{suggestion.matchedSkills.length - 3} more
-                        </span>
-                      )}
-                    </div>
-                  )}
-
-                  <div className="flex gap-2">
-                    <Button
-                      onClick={() => {
-                        // Navigate to developer profile
-                        window.location.href = `/profile/${suggestion.username}`;
-                      }}
-                      className="flex-1 text-sm"
-                    >
-                      View Profile
-                    </Button>
-                  </div>
+                <div className="absolute -bottom-1 -right-1 bg-primary text-[8px] font-bold px-1 rounded-full text-white border border-secondary">
+                  {suggestion.matchPercentage}%
                 </div>
               </div>
+              <div className="min-w-0">
+                <h4 className="text-sm font-bold text-white truncate group-hover:text-primary transition-colors">
+                  {suggestion.username}
+                </h4>
+                <p className="text-[10px] text-gray-500 truncate">
+                  {suggestion.headline || 'Developer'}
+                </p>
+              </div>
             </div>
-          ))}
-        </div>
+
+            <div className="flex flex-wrap gap-1">
+              {suggestion.matchedSkills.slice(0, 2).map((skill) => (
+                <span
+                  key={skill}
+                  className="px-1.5 py-0.5 rounded text-[9px] bg-primary/10 text-primary border border-primary/20"
+                >
+                  {skill}
+                </span>
+              ))}
+              {suggestion.matchedSkills.length > 2 && (
+                <span className="text-[9px] text-gray-500 flex items-center">
+                  +{suggestion.matchedSkills.length - 2}
+                </span>
+              )}
+            </div>
+          </div>
+        ))}
       </div>
-    </Card>
+    </div>
   );
 };

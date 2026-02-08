@@ -15,7 +15,7 @@ export default function CreatePost() {
     type: 'POST',
     content: '',
     tags: '',
-    images: [] as string[]
+    images: [] as { url: string; publicId: string }[]
   });
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
@@ -23,8 +23,8 @@ export default function CreatePost() {
     setFormData(prev => ({ ...prev, [name]: value }));
   };
 
-  const handleImagesUpload = (urls: string[]) => {
-    setFormData(prev => ({ ...prev, images: urls }));
+  const handleImagesUpload = (files: { url: string; publicId: string }[]) => {
+    setFormData(prev => ({ ...prev, images: files }));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -37,12 +37,14 @@ export default function CreatePost() {
     setLoading(true);
     try {
       const tagsArray = formData.tags.split(',').map(tag => tag.trim()).filter(tag => tag);
-      const imagesArray = formData.images.filter(img => img.trim());
+      const imagesArray = formData.images.map(img => img.url);
+      const imagePublicIdsArray = formData.images.map(img => img.publicId);
 
       await axiosInstance.post('/posts', {
         ...formData,
         tags: tagsArray,
-        images: imagesArray
+        images: imagesArray,
+        imagePublicIds: imagePublicIdsArray
       });
 
       addNotification('Post created successfully!', 'success');
@@ -113,7 +115,7 @@ export default function CreatePost() {
                 label="Add Images"
                 onUpload={handleImagesUpload}
                 value={formData.images}
-                maxFiles={8}
+                maxFiles={4}
               />
             </div>
 

@@ -2,7 +2,7 @@
 
 ## ✅ Server Status: RUNNING
 
-**Port**: 5002  
+**Port**: 5000  
 **Database**: MongoDB (Connected ✓)  
 **WebSocket**: Socket.io (Ready ✓)
 
@@ -71,7 +71,7 @@ Response: 200 OK
 
 | Component | Status |
 |-----------|--------|
-| Server Startup | ✅ Running on port 5002 |
+| Server Startup | ✅ Running on port 5000 |
 | MongoDB Connection | ✅ Connected |
 | Express App | ✅ Loaded |
 | Authentication | ✅ Working |
@@ -146,7 +146,7 @@ npm run dev
 
 ```
 NODE_ENV=development
-PORT=5002
+PORT=5000
 MONGODB_URI=mongodb://localhost:27017/?directConnection=true
 JWT_SECRET=dev-buildhub-secret-key-change-in-production
 JWT_REFRESH_SECRET=dev-buildhub-refresh-secret-key-change-in-production
@@ -164,7 +164,7 @@ CORS_ORIGIN=http://localhost:5173
 > node dist/server.js
 
 ✓ MongoDB connected
-✓ Server running on port 5002
+✓ Server running on port 5000
 ✓ WebSocket server ready
 ```
 

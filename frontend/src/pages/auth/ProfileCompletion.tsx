@@ -18,6 +18,7 @@ const ProfileCompletion = () => {
   const [formData, setFormData] = useState({
     bio: '',
     avatar: '',
+    avatarPublicId: '',
     skills: [] as string[],
     experienceLevel: '' as 'beginner' | 'intermediate' | 'advanced' | 'expert' | '',
     socialLinks: {
@@ -27,10 +28,11 @@ const ProfileCompletion = () => {
       portfolio: '',
     },
   });
+  const [skillInput, setSkillInput] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const handleAvatarUpload = (url: string) => {
-    setFormData(prev => ({ ...prev, avatar: url }));
+  const handleAvatarUpload = (url: string, publicId: string) => {
+    setFormData(prev => ({ ...prev, avatar: url, avatarPublicId: publicId }));
   };
 
   const handleBioChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
@@ -58,6 +60,23 @@ const ProfileCompletion = () => {
         delete next.skills;
         return next;
       });
+    }
+  };
+
+  const handleAddSkill = () => {
+    if (skillInput.trim() && !formData.skills.includes(skillInput.trim())) {
+      setFormData((prev) => ({
+        ...prev,
+        skills: [...prev.skills, skillInput.trim()],
+      }));
+      setSkillInput('');
+      if (errors.skills) {
+        setErrors((prev) => {
+          const next = { ...prev };
+          delete next.skills;
+          return next;
+        });
+      }
     }
   };
 
@@ -100,6 +119,7 @@ const ProfileCompletion = () => {
       const validated = profileCompletionSchema.parse({
         bio: formData.bio || undefined,
         avatar: formData.avatar || undefined,
+        avatarPublicId: formData.avatarPublicId || undefined,
         skills: formData.skills.length > 0 ? formData.skills : undefined,
         experienceLevel: formData.experienceLevel || undefined,
         socialLinks: Object.values(formData.socialLinks).some((v) => v)
@@ -208,7 +228,20 @@ const ProfileCompletion = () => {
             <label className="block text-white text-sm font-semibold mb-3">
               Tech Stack <span className="text-gray-500 font-normal">(optional)</span>
             </label>
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
+            <div className="flex gap-2 mb-4">
+              <input
+                type="text"
+                value={skillInput}
+                onChange={(e) => setSkillInput(e.target.value)}
+                onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddSkill())}
+                className="input-field flex-1"
+                placeholder="Add a custom skill..."
+              />
+              <Button type="button" variant="secondary" onClick={handleAddSkill}>
+                Add
+              </Button>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 mb-4">
               {techStacks.map((tech) => (
                 <button
                   key={tech}
@@ -224,6 +257,26 @@ const ProfileCompletion = () => {
                 </button>
               ))}
             </div>
+            {formData.skills.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {formData.skills.map((skill) => (
+                  <span
+                    key={skill}
+                    className="bg-primary/20 text-primary px-3 py-1 rounded-full text-xs flex items-center gap-2"
+                  >
+                    {skill}
+                    <button
+                      type="button"
+                      onClick={() => handleSkillToggle(skill)}
+                      className="hover:text-white"
+                    >
+                      ×
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
+            {errors.skills && <p className="text-red-500 text-sm mt-1">{errors.skills as string}</p>}
           </div>
 
           <div>

@@ -48,6 +48,7 @@ const MyProjects = () => {
     project.joinRequests?.filter((req) => req.status === 'PENDING').length || 0;
 
   const isOwner = (project: Project) => {
+    if (!project.owner) return false;
     const ownerId = typeof project.owner === 'string' ? project.owner : project.owner._id;
     return ownerId === user?._id;
   };
@@ -84,8 +85,17 @@ const MyProjects = () => {
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {projects.map((project) => (
-          <Card key={project._id} className="h-full hover:border-primary/50 transition-colors cursor-pointer flex flex-col">
-            <div className="flex-1">
+          <Card key={project._id} className="h-full hover:border-primary/50 transition-colors cursor-pointer flex flex-col overflow-hidden">
+            {project.thumbnail && (
+              <div className="h-40 w-full overflow-hidden border-b border-dark-card">
+                <img crossOrigin="anonymous" 
+                  src={project.thumbnail} 
+                  alt={project.title} 
+                  className="w-full h-full object-cover transition-transform duration-500 hover:scale-110" 
+                />
+              </div>
+            )}
+            <div className="flex-1 p-6">
               <div className="flex items-center gap-2 mb-2 flex-wrap">
                 <h3 className="text-lg font-bold text-white flex-1">{project.title}</h3>
                 {isOwner(project) && (
@@ -102,7 +112,7 @@ const MyProjects = () => {
               <div className="mb-3">
                 <div className="flex items-center gap-1 text-sm text-gray-300 mb-2">
                   <span>👥</span>
-                  <span>{project.members.length}/4 members</span>
+                  <span>{(project.members?.length || 0)}/4 members</span>
                 </div>
                 {isOwner(project) && pendingRequests(project) > 0 && (
                   <div className="flex items-center gap-1 text-sm text-yellow-400">
@@ -112,7 +122,7 @@ const MyProjects = () => {
                 )}
               </div>
 
-              {project.requiredTechStack.length > 0 && (
+              {project.requiredTechStack?.length > 0 && (
                 <div className="flex gap-2 flex-wrap mb-4">
                   {project.requiredTechStack.slice(0, 3).map((tech) => (
                     <span

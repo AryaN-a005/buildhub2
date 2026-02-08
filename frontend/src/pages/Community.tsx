@@ -32,7 +32,9 @@ export default function Community() {
       }
 
       const { data } = await axiosInstance.get(endpoint);
-      setPosts(data.data || []);
+      const allPosts = data.data || [];
+      // Filter out posts that don't have an author (orphaned posts)
+      setPosts(allPosts.filter((post: Post) => post.author));
     } catch (error) {
       console.error('Failed to fetch posts', error);
     } finally {
@@ -83,25 +85,25 @@ export default function Community() {
   return (
     <div className="max-w-7xl mx-auto px-6 py-12">
       <div className="mb-8">
-        <div className="flex justify-between items-start mb-4">
-          <div>
+        <div className="flex flex-col sm:flex-row justify-between items-start gap-6 mb-4">
+          <div className="flex-1">
             <h1 className="section-title mb-4">Community</h1>
             <p className="text-muted-text text-lg max-w-2xl">
               Join the conversation, share your ideas, and connect with other developers.
             </p>
           </div>
           {isAuthenticated && (
-            <Link to="/create-post">
-              <Button variant="primary" className="px-6">+ Create Post</Button>
+            <Link to="/create-post" className="w-full sm:w-auto">
+              <Button variant="primary" className="w-full sm:px-6">+ Create Post</Button>
             </Link>
           )}
         </div>
 
         <div className="flex gap-3 overflow-x-auto pb-2 mt-6">
           {[
-            { id: 'trending', label: '📈 Trending' },
-            { id: 'latest', label: '⏰ Latest' },
-            { id: 'discussions', label: '💬 Discussions' },
+            { id: 'trending', label: 'Trending' },
+            { id: 'latest', label: 'Latest' },
+            { id: 'discussions', label: 'Discussions' },
           ].map((tab) => (
             <FilterButton
               key={tab.id}

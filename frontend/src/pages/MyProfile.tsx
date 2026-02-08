@@ -10,6 +10,10 @@ import GitHubIcon from '../icons/github';
 import LinkedInIcon from '../icons/linkedin';
 import TwitterIcon from '../icons/twitter';
 import GlobeIcon from '../icons/globe';
+import EmailIcon from '../icons/email';
+import SkillsIcon from '../icons/skills';
+import ProfileStrengthIcon from '../icons/profileStrength';
+import NextStepIcon from '../icons/nextStep';
 
 const getInitials = (username: string): string => {
   return username
@@ -77,6 +81,7 @@ const MyProfile = () => {
   const [formData, setFormData] = useState({
     bio: user?.bio || '',
     avatar: user?.avatar || '',
+    avatarPublicId: user?.avatarPublicId || '',
     skills: user?.skills || [],
     location: user?.location || '',
     availability: user?.availability || 'OPEN',
@@ -99,6 +104,7 @@ const MyProfile = () => {
       setFormData({
         bio: user.bio || '',
         avatar: user.avatar || '',
+        avatarPublicId: user.avatarPublicId || '',
         skills: user.skills || [],
         location: user.location || '',
         availability: user.availability || 'OPEN',
@@ -170,11 +176,12 @@ const MyProfile = () => {
     }));
   };
 
-  const handleAvatarUpload = (url: string) => {
+  const handleAvatarUpload = (url: string, publicId: string) => {
     setImagePreview(url);
     setFormData((prev) => ({
       ...prev,
       avatar: url,
+      avatarPublicId: publicId,
     }));
   };
 
@@ -191,6 +198,7 @@ const MyProfile = () => {
       setFormData({
         bio: userData.bio || '',
         avatar: userData.avatar || '',
+        avatarPublicId: userData.avatarPublicId || '',
         skills: userData.skills || [],
         location: userData.location || '',
         availability: userData.availability || 'OPEN',
@@ -401,7 +409,7 @@ const MyProfile = () => {
                     loading={loading}
                     className="flex-1 hover:shadow-lg hover:shadow-primary/50 hover:-translate-y-0.5 transition-all duration-300"
                   >
-                    💾 Save Changes
+                    Save Changes
                   </Button>
                   <Button
                     type="button"
@@ -425,7 +433,7 @@ const MyProfile = () => {
                     }}
                     className="flex-1 hover:bg-dark-card transition-colors duration-300"
                   >
-                    ✕ Cancel
+                    Cancel
                   </Button>
                 </div>
               </form>
@@ -496,7 +504,7 @@ const MyProfile = () => {
                 )}
                 <p className="font-bold text-white text-center mb-1">{user.username}</p>
                 <p className="text-xs text-gray-400 text-center">{user.email}</p>
-                {formData.location && <p className="text-xs text-gray-400 text-center mt-1">📍 {formData.location}</p>}
+                {formData.location && <p className="text-xs text-gray-400 text-center mt-1">{formData.location}</p>}
                 {formData.availability === 'OPEN' && (
                   <div className="mt-2 text-center">
                     <span className="bg-green-500/20 text-green-500 text-xs px-2 py-0.5 rounded-full border border-green-500/30">
@@ -551,63 +559,66 @@ const MyProfile = () => {
 
   return (
     <div className="max-w-7xl mx-auto px-6 py-12">
-      <div className="flex justify-between items-center mb-8">
-        <h1 className="section-title">My Profile</h1>
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
+        <h1 className="section-title mb-0">My Profile</h1>
         <Button
           variant="primary"
           onClick={() => setIsEditing(true)}
-          className="hover:shadow-lg hover:shadow-primary/50 hover:-translate-y-0.5 transition-all duration-300"
+          className="w-full sm:w-auto hover:shadow-lg hover:shadow-primary/50 hover:-translate-y-0.5 transition-all duration-300"
         >
-          ✎ Edit Profile
+          Edit Profile
         </Button>
       </div>
 
       <Card className="mb-8 hover:border-primary/40 transition-colors duration-300">
-        <div className="bg-gradient-to-r from-primary/10 via-accent/10 to-primary/10 rounded-lg p-8 mb-8">
-          <div className="flex gap-8 items-start">
+        <div className="bg-gradient-to-r from-primary/10 via-accent/10 to-primary/10 rounded-lg p-6 sm:p-8 mb-8">
+          <div className="flex flex-col md:flex-row gap-6 sm:gap-8 items-center md:items-start text-center md:text-left">
             <div className="relative flex-shrink-0">
               {user.avatar ? (
                 <img
                   src={user.avatar}
                   alt={user.username}
-                  className="w-40 h-40 rounded-full object-cover border-4 border-primary/30 shadow-lg hover:border-primary/60 transition-colors duration-300"
+                  className="w-32 h-32 sm:w-40 sm:h-40 rounded-full object-cover border-4 border-primary/30 shadow-lg hover:border-primary/60 transition-colors duration-300"
                 />
               ) : (
-                <div className={`w-40 h-40 rounded-full border-4 border-primary/30 shadow-lg bg-gradient-to-br ${getAvatarColor(user.username)} flex items-center justify-center hover:border-primary/60 transition-colors duration-300`}>
-                  <span className="text-6xl font-bold text-white">{getInitials(user.username)}</span>
+                <div className={`w-32 h-32 sm:w-40 sm:h-40 rounded-full border-4 border-primary/30 shadow-lg bg-gradient-to-br ${getAvatarColor(user.username)} flex items-center justify-center hover:border-primary/60 transition-colors duration-300`}>
+                  <span className="text-5xl sm:text-6xl font-bold text-white">{getInitials(user.username)}</span>
                 </div>
               )}
             </div>
-            <div className="flex-1">
-              <h1 className="text-5xl font-bold text-white mb-2">{user.username}</h1>
-              <div className="flex flex-wrap items-center gap-4 mb-3">
-                <p className="text-primary text-lg">📧 {user.email}</p>
-                {user.location && <p className="text-gray-400">📍 {user.location}</p>}
+            <div className="flex-1 w-full">
+              <h1 className="text-3xl sm:text-5xl font-bold text-white mb-2">{user.username}</h1>
+              <div className="flex flex-wrap items-center justify-center md:justify-start gap-4 mb-3">
+                <p className="text-primary text-base sm:text-lg flex items-center gap-2">
+                  <EmailIcon className="w-4 h-4 sm:w-5 sm:h-5" />
+                  {user.email}
+                </p>
+                {user.location && <p className="text-gray-400">{user.location}</p>}
                 {user.availability === 'OPEN' && (
-                  <span className="bg-green-500/20 text-green-500 text-xs px-2 py-1 rounded-full border border-green-500/30 font-semibold">
+                  <span className="bg-green-500/20 text-green-500 text-[10px] sm:text-xs px-2 py-1 rounded-full border border-green-500/30 font-semibold">
                     OPEN TO WORK
                   </span>
                 )}
               </div>
 
-              <div className="flex gap-4 mb-4">
+              <div className="flex flex-wrap justify-center md:justify-start gap-4 mb-4">
                 {user.socialLinks?.portfolio && (
-                  <a href={ensureUrlProtocol(user.socialLinks.portfolio)} target="_blank" rel="noopener noreferrer" className="text-gray-400 hover:text-primary transition-colors flex items-center gap-2"><GlobeIcon className="w-4 h-4" /> Website</a>
+                  <a href={ensureUrlProtocol(user.socialLinks.portfolio)} target="_blank" rel="noopener noreferrer" className="text-gray-400 hover:text-primary transition-colors flex items-center gap-2 text-sm sm:text-base"><GlobeIcon className="w-4 h-4" /> Website</a>
                 )}
                 {user.socialLinks?.github && (
-                  <a href={ensureUrlProtocol(user.socialLinks.github)} target="_blank" rel="noopener noreferrer" className="text-gray-400 hover:text-primary transition-colors flex items-center gap-2"><GitHubIcon className="w-4 h-4" /> GitHub</a>
+                  <a href={ensureUrlProtocol(user.socialLinks.github)} target="_blank" rel="noopener noreferrer" className="text-gray-400 hover:text-primary transition-colors flex items-center gap-2 text-sm sm:text-base"><GitHubIcon className="w-4 h-4" /> GitHub</a>
                 )}
                 {user.socialLinks?.linkedin && (
-                  <a href={ensureUrlProtocol(user.socialLinks.linkedin)} target="_blank" rel="noopener noreferrer" className="text-gray-400 hover:text-primary transition-colors flex items-center gap-2"><LinkedInIcon className="w-4 h-4" /> LinkedIn</a>
+                  <a href={ensureUrlProtocol(user.socialLinks.linkedin)} target="_blank" rel="noopener noreferrer" className="text-gray-400 hover:text-primary transition-colors flex items-center gap-2 text-sm sm:text-base"><LinkedInIcon className="w-4 h-4" /> LinkedIn</a>
                 )}
                 {user.socialLinks?.twitter && (
-                  <a href={ensureUrlProtocol(user.socialLinks.twitter)} target="_blank" rel="noopener noreferrer" className="text-gray-400 hover:text-primary transition-colors flex items-center gap-2"><TwitterIcon className="w-4 h-4" /> Twitter</a>
+                  <a href={ensureUrlProtocol(user.socialLinks.twitter)} target="_blank" rel="noopener noreferrer" className="text-gray-400 hover:text-primary transition-colors flex items-center gap-2 text-sm sm:text-base"><TwitterIcon className="w-4 h-4" /> Twitter</a>
                 )}
               </div>
 
-              {user.bio && <p className="text-gray-300 text-base leading-relaxed mb-4">{user.bio}</p>}
+              {user.bio && <p className="text-gray-300 text-sm sm:text-base leading-relaxed mb-4 mx-auto md:mx-0 max-w-2xl">{user.bio}</p>}
               
-              <div className="flex gap-6 pt-4">
+              <div className="flex justify-center md:justify-start gap-6 pt-4">
                 <div>
                   <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1">Member Since</p>
                   <p className="text-white font-semibold">{formatDate(user.createdAt)}</p>
@@ -629,7 +640,10 @@ const MyProfile = () => {
 
         {user.skills && user.skills.length > 0 && (
           <div className="pt-8 border-t border-gh">
-            <h3 className="text-xl font-bold text-white mb-4">🎯 Skills & Expertise</h3>
+            <h3 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
+              <SkillsIcon />
+              Skills & Expertise
+            </h3>
             <div className="flex gap-3 flex-wrap">
               {user.skills.map((skill) => (
                 <span
@@ -650,7 +664,8 @@ const MyProfile = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <Card className="hover:border-primary/30 transition-colors duration-300">
               <h3 className="text-lg font-bold text-white mb-6 flex items-center gap-2">
-                <span>📊</span> Profile Strength
+                <ProfileStrengthIcon />
+                Profile Strength
               </h3>
               
               <div className="mb-6">
@@ -682,11 +697,11 @@ const MyProfile = () => {
 
             <Card className="hover:border-accent/30 transition-colors duration-300">
               <h3 className="text-lg font-bold text-white mb-6 flex items-center gap-2">
-                <span>🚀</span> Next Steps
+                <NextStepIcon />
+                Next Steps
               </h3>
               {percentage === 100 ? (
                 <div className="text-center py-8">
-                  <p className="text-2xl mb-2">🎉</p>
                   <p className="text-white font-semibold mb-2">Profile Complete!</p>
                   <p className="text-sm text-gray-400">Your profile is fully set up. Keep exploring and collaborating!</p>
                 </div>

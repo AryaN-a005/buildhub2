@@ -3,11 +3,16 @@ import { useParams } from "react-router-dom";
 import { AxiosError } from "axios";
 import Card from "../../components/Card";
 import Button from "../../components/Button";
-import ProjectChat from "../../components/ProjectChat";
+import FloatingChat from "../../components/FloatingChat";
 import { FileUpload } from "../../components/FileUpload";
 import { MultiImageUpload } from "../../components/MultiImageUpload";
 import { Rating } from "../../components/Rating";
 import { SuggestedDevelopers } from "../../components/SuggestedDevelopers";
+import RocketIcon from "../../icons/rocket";
+import TrophyIcon from "../../icons/trophy";
+import FileIcon from "../../icons/file";
+import FolderIcon from "../../icons/folder";
+import CommentIcon from "../../icons/comment";
 import axiosInstance from "../../services/axios";
 import { useAuthStore, useUIStore } from "../../app/store";
 import type { Project } from "../../types";
@@ -26,14 +31,26 @@ export default function ProjectDetails() {
     deploymentLink: '', 
     githubLink: '',
     media: [] as string[],
+    mediaPublicIds: [] as string[],
+    thumbnail: '',
+    thumbnailPublicId: '',
     projectReport: '',
-    synopsis: ''
+    projectReportPublicId: '',
+    synopsis: '',
+    synopsisPublicId: ''
   });
   const [completionLoading, setCompletionLoading] = useState(false);
   const [reopenLoading, setReopenLoading] = useState(false);
   const [editingRole, setEditingRole] = useState<{ userId: string, role: string } | null>(null);
   const [isEditingAbout, setIsEditingAbout] = useState(false);
-  const [aboutData, setAboutData] = useState({ description: '', longDescription: '' });
+  const [aboutData, setAboutData] = useState({ 
+    description: '', 
+    longDescription: '', 
+    synopsis: '', 
+    synopsisPublicId: '', 
+    thumbnail: '', 
+    thumbnailPublicId: '' 
+  });
   const [aboutLoading, setAboutLoading] = useState(false);
   const [commentContent, setCommentContent] = useState('');
   const [commentLoading, setCommentLoading] = useState(false);
@@ -59,6 +76,20 @@ export default function ProjectDetails() {
     }
   };
 
+  const handleDeleteComment = async (commentId: string) => {
+    if (!user || !project) return;
+    try {
+      const { data } = await axiosInstance.delete(`/projects/${id}/comment/${commentId}`);
+      setProject({ ...project, comments: data.project.comments });
+      addNotification('Comment deleted!', 'success');
+    } catch (err) {
+      console.error("Failed to delete comment", err);
+      const axiosError = err as AxiosError<{ message?: string }>;
+      const errorMsg = axiosError.response?.data?.message || 'Failed to delete comment';
+      addNotification(errorMsg, 'error');
+    }
+  };
+
   const handleRate = async (rating: number) => {
     if (!user || !project) return;
     try {
@@ -77,12 +108,40 @@ export default function ProjectDetails() {
     }
   };
 
+  const handleStartEditAbout = () => {
+    if (!project) return;
+    setAboutData({
+      description: project.description || '',
+      longDescription: project.longDescription || '',
+      synopsis: project.synopsis || '',
+      synopsisPublicId: project.synopsisPublicId || '',
+      thumbnail: project.thumbnail || '',
+      thumbnailPublicId: project.thumbnailPublicId || ''
+    });
+    setIsEditingAbout(true);
+  };
+
   const handleUpdateAbout = async () => {
     if (!project) return;
     setAboutLoading(true);
     try {
-      await axiosInstance.put(`/projects/${id}`, aboutData);
-      setProject({ ...project, ...aboutData });
+      const { data } = await axiosInstance.put(`/projects/${id}`, aboutData);
+      setProject(data.project);
+      setCompletionData(prev => ({ 
+        ...prev, 
+        synopsis: data.project.synopsis || '',
+        synopsisPublicId: data.project.synopsisPublicId || '',
+        thumbnail: data.project.thumbnail || '',
+        thumbnailPublicId: data.project.thumbnailPublicId || ''
+      }));
+      setAboutData({
+        description: data.project.description || '',
+        longDescription: data.project.longDescription || '',
+        synopsis: data.project.synopsis || '',
+        synopsisPublicId: data.project.synopsisPublicId || '',
+        thumbnail: data.project.thumbnail || '',
+        thumbnailPublicId: data.project.thumbnailPublicId || ''
+      });
       setIsEditingAbout(false);
       addNotification('Project updated successfully', 'success');
     } catch (err) {
@@ -120,17 +179,25 @@ export default function ProjectDetails() {
       try {
         const { data } = await axiosInstance.get(`/projects/${id}`);
         setProject(data);
-        setCompletionData(prev => ({
-          ...prev,
+        setCompletionData({
           synopsis: data.synopsis || '',
+          synopsisPublicId: data.synopsisPublicId || '',
           deploymentLink: data.deploymentLink || '',
           githubLink: data.githubLink || '',
           projectReport: data.projectReport || '',
-          media: data.media || []
-        }));
+          projectReportPublicId: data.projectReportPublicId || '',
+          media: data.media || [],
+          mediaPublicIds: data.mediaPublicIds || [],
+          thumbnail: data.thumbnail || '',
+          thumbnailPublicId: data.thumbnailPublicId || ''
+        });
         setAboutData({
           description: data.description || '',
-          longDescription: data.longDescription || ''
+          longDescription: data.longDescription || '',
+          synopsis: data.synopsis || '',
+          synopsisPublicId: data.synopsisPublicId || '',
+          thumbnail: data.thumbnail || '',
+          thumbnailPublicId: data.thumbnailPublicId || ''
         });
         if (user && data.joinRequests) {
             interface JoinRequest {
@@ -173,11 +240,29 @@ export default function ProjectDetails() {
     }
   };
 
+  const handleOpenCompleteModal = () => {
+    if (!project) return;
+    setCompletionData({
+      deploymentLink: project.deploymentLink || '',
+      githubLink: project.githubLink || '',
+      media: project.media || [],
+      mediaPublicIds: project.mediaPublicIds || [],
+      thumbnail: project.thumbnail || '',
+      thumbnailPublicId: project.thumbnailPublicId || '',
+      projectReport: project.projectReport || '',
+      projectReportPublicId: project.projectReportPublicId || '',
+      synopsis: project.synopsis || '',
+      synopsisPublicId: project.synopsisPublicId || ''
+    });
+    setShowCompleteModal(true);
+  };
+
   const handleCompleteProject = async () => {
     if (!project || !user) return;
     
-    if (completionData.media.length < 4) {
-      addNotification('Please add at least 4 images to showcase your project', 'warning');
+    // User requested limit is 4 max, so we can require some media but not necessarily 4
+    if (completionData.media.length === 0) {
+      addNotification('Please add at least one image to showcase your project', 'warning');
       return;
     }
     
@@ -187,20 +272,38 @@ export default function ProjectDetails() {
         deploymentLink: completionData.deploymentLink,
         githubLink: completionData.githubLink,
         media: completionData.media,
+        mediaPublicIds: completionData.mediaPublicIds,
+        thumbnail: completionData.thumbnail,
+        thumbnailPublicId: completionData.thumbnailPublicId,
         projectReport: completionData.projectReport,
-        synopsis: completionData.synopsis
+        projectReportPublicId: completionData.projectReportPublicId,
+        synopsis: completionData.synopsis,
+        synopsisPublicId: completionData.synopsisPublicId
       });
       
-      setProject({ 
-        ...project, 
-        status: 'COMPLETED', 
-        deploymentLink: data.project.deploymentLink, 
-        githubLink: data.project.githubLink,
-        media: data.project.media,
-        synopsis: data.project.synopsis,
-        projectReport: data.project.projectReport
+      setProject(data.project);
+      setAboutData({
+        description: data.project.description || '',
+        longDescription: data.project.longDescription || '',
+        synopsis: data.project.synopsis || '',
+        synopsisPublicId: data.project.synopsisPublicId || '',
+        thumbnail: data.project.thumbnail || '',
+        thumbnailPublicId: data.project.thumbnailPublicId || ''
+      });
+      setCompletionData({
+        deploymentLink: data.project.deploymentLink || '',
+        githubLink: data.project.githubLink || '',
+        media: data.project.media || [],
+        mediaPublicIds: data.project.mediaPublicIds || [],
+        thumbnail: data.project.thumbnail || '',
+        thumbnailPublicId: data.project.thumbnailPublicId || '',
+        projectReport: data.project.projectReport || '',
+        projectReportPublicId: data.project.projectReportPublicId || '',
+        synopsis: data.project.synopsis || '',
+        synopsisPublicId: data.project.synopsisPublicId || ''
       });
       setShowCompleteModal(false);
+      addNotification('Project showcase updated!', 'success');
     } catch (err) {
       console.error("Failed to complete project", err);
     } finally {
@@ -228,16 +331,59 @@ export default function ProjectDetails() {
     }
   };
 
-  const handleReportUpload = (url: string) => {
-    setCompletionData(prev => ({ ...prev, projectReport: url }));
+  const handleReportUpload = (url: string, publicId: string) => {
+    setCompletionData(prev => ({ 
+      ...prev, 
+      projectReport: url, 
+      projectReportPublicId: publicId 
+    }));
   };
 
-  const handleSynopsisUpload = (url: string) => {
-    setCompletionData(prev => ({ ...prev, synopsis: url }));
+  const handleSynopsisUpload = (url: string, publicId: string) => {
+    setCompletionData(prev => ({ 
+      ...prev, 
+      synopsis: url, 
+      synopsisPublicId: publicId 
+    }));
+    setAboutData(prev => ({ 
+      ...prev, 
+      synopsis: url, 
+      synopsisPublicId: publicId 
+    }));
   };
 
-  const handleMediaUpload = (urls: string[]) => {
-    setCompletionData(prev => ({ ...prev, media: urls }));
+  const handleMediaUpload = (files: { url: string; publicId: string }[]) => {
+    setCompletionData(prev => ({ 
+      ...prev, 
+      media: files.map(f => f.url),
+      mediaPublicIds: files.map(f => f.publicId)
+    }));
+  };
+
+  const removeSynopsis = () => {
+    setCompletionData(prev => ({ ...prev, synopsis: '' }));
+    setAboutData(prev => ({ ...prev, synopsis: '' }));
+  };
+
+  const removeReport = () => {
+    setCompletionData(prev => ({ ...prev, projectReport: '' }));
+  };
+
+  const handleDeleteFile = async (field: 'synopsis' | 'projectReport') => {
+    if (!project || !window.confirm(`Are you sure you want to delete the ${field}?`)) return;
+    
+    try {
+      await axiosInstance.put(`/projects/${id}`, { [field]: '' });
+      setProject({ ...project, [field]: '' });
+      setCompletionData(prev => ({ ...prev, [field]: '' }));
+      if (field === 'synopsis') {
+        setAboutData(prev => ({ ...prev, synopsis: '' }));
+      }
+      addNotification(`${field.charAt(0).toUpperCase() + field.slice(1)} deleted successfully`, 'success');
+    } catch (err) {
+      console.error(`Failed to delete ${field}`, err);
+      addNotification(`Failed to delete ${field}`, 'error');
+    }
   };
 
   if (isLoading) {
@@ -256,12 +402,21 @@ export default function ProjectDetails() {
     );
   }
 
-  const isOwner = user?._id === (typeof project.owner === 'string' ? project.owner : project.owner._id);
-  const isMember = project.members.some(m => m._id === user?._id);
+  const isOwner = user?._id === (typeof project.owner === 'string' ? project.owner : project.owner?._id);
+  const isMember = project.members?.some(m => m?._id === user?._id) || false;
   const canJoin = user && !isOwner && !isMember && project.status === 'OPEN';
 
   return (
     <div className="max-w-7xl mx-auto px-6 py-12">
+      {project.thumbnail && (
+        <div className="w-full h-48 sm:h-64 md:h-96 rounded-2xl overflow-hidden mb-8 border border-white/10 shadow-2xl">
+          <img crossOrigin="anonymous" 
+            src={project.thumbnail} 
+            alt={project.title} 
+            className="w-full h-full object-cover" 
+          />
+        </div>
+      )}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
         <h1 className="section-title mb-0">{project.title}</h1>
         <Rating 
@@ -277,7 +432,7 @@ export default function ProjectDetails() {
         <div className="mb-6">
           <p className="text-muted-text mb-4">{project.description}</p>
           <div className="flex flex-wrap gap-2">
-            {project.requiredTechStack.map((tech) => (
+            {project.requiredTechStack?.map((tech) => (
               <span key={tech} className="text-xs bg-primary/20 text-primary px-3 py-1 rounded">
                 {tech}
               </span>
@@ -292,7 +447,7 @@ export default function ProjectDetails() {
               <div className="flex gap-2">
                 {project.status === 'COMPLETED' ? (
                   <>
-                    <Button size="sm" variant="secondary" onClick={() => setShowCompleteModal(true)}>
+                    <Button size="sm" variant="secondary" onClick={handleOpenCompleteModal}>
                       Edit Showcase
                     </Button>
                     <Button size="sm" variant="primary" onClick={handleReopenProject} loading={reopenLoading}>
@@ -300,14 +455,14 @@ export default function ProjectDetails() {
                     </Button>
                   </>
                 ) : (
-                  <Button size="sm" onClick={() => setShowCompleteModal(true)}>
+                  <Button size="sm" onClick={handleOpenCompleteModal}>
                     Mark as Complete
                   </Button>
                 )}
               </div>
             )}
           </div>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
             <div>
               <p className="text-sm text-gray-400">Status</p>
               <p className={`font-semibold ${project.status === 'COMPLETED' ? 'text-green-400' : 'text-white'}`}>
@@ -346,7 +501,7 @@ export default function ProjectDetails() {
             </div>
             <div>
               <p className="text-sm text-gray-400">Team Size</p>
-              <p className="text-white font-semibold">{project.members.length} members</p>
+              <p className="text-white font-semibold">{(project.members?.length || 0)} members</p>
             </div>
           </div>
         </div>
@@ -357,7 +512,7 @@ export default function ProjectDetails() {
         <div className="flex justify-between items-center mb-4">
           <h3 className="text-lg font-semibold text-white">About</h3>
           {isOwner && !isEditingAbout && (
-            <Button size="sm" variant="secondary" onClick={() => setIsEditingAbout(true)}>
+            <Button size="sm" variant="secondary" onClick={handleStartEditAbout}>
               Edit About
             </Button>
           )}
@@ -366,6 +521,25 @@ export default function ProjectDetails() {
         <div className="prose prose-invert max-w-none space-y-6">
           {isEditingAbout ? (
             <div className="space-y-4">
+              <div>
+                <FileUpload 
+                  label="Change Project Thumbnail"
+                  onUpload={(url) => setAboutData(prev => ({ ...prev, thumbnail: url }))}
+                  accept="image/*"
+                />
+                {aboutData.thumbnail && (
+                  <div className="mt-2 relative inline-block">
+                    <img crossOrigin="anonymous" src={aboutData.thumbnail} alt="Thumbnail preview" className="w-32 h-20 object-cover rounded-lg border border-white/10" />
+                    <button 
+                      type="button"
+                      onClick={() => setAboutData(prev => ({ ...prev, thumbnail: '' }))}
+                      className="absolute -top-1 -right-1 bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs"
+                    >
+                      ×
+                    </button>
+                  </div>
+                )}
+              </div>
               <div>
                 <label className="block text-sm font-semibold text-gray-400 mb-1">Short Description</label>
                 <input 
@@ -382,6 +556,28 @@ export default function ProjectDetails() {
                   onChange={(e) => setAboutData({ ...aboutData, longDescription: e.target.value })}
                 />
               </div>
+              <div>
+                <label className="block text-sm font-semibold text-gray-400 mb-1">Project Synopsis (Optional)</label>
+                {aboutData.synopsis ? (
+                  <div className="flex items-center justify-between p-3 bg-white/5 rounded-lg border border-gh">
+                    <span className="text-sm text-gray-300 truncate max-w-[200px]">
+                      {aboutData.synopsis.split('/').pop()}
+                    </span>
+                    <button 
+                      onClick={removeSynopsis}
+                      className="text-red-500 hover:text-red-400 text-sm font-semibold"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ) : (
+                  <FileUpload 
+                    label="" 
+                    onUpload={handleSynopsisUpload}
+                    accept=".pdf,.doc,.docx,.txt"
+                  />
+                )}
+              </div>
               <div className="flex gap-2 justify-end">
                 <Button variant="secondary" size="sm" onClick={() => setIsEditingAbout(false)}>
                   Cancel
@@ -396,21 +592,34 @@ export default function ProjectDetails() {
               {project.synopsis && (
                 <div className="bg-secondary/50 p-4 rounded-lg border border-primary/20 flex items-center justify-between group hover:border-primary/40 transition-colors">
                   <div className="flex items-center gap-3">
-                    <span className="text-xl">📄</span>
+                    <FileIcon className="w-5 h-5 text-primary" />
                     <div>
                       <p className="text-sm font-semibold text-white">Project Synopsis</p>
                       <p className="text-xs text-gray-500">Overview of project goals and scope</p>
                     </div>
                   </div>
-                  <a 
-                    href={project.synopsis} 
-                    target="_blank" 
-                    rel="noopener noreferrer"
-                    className="text-primary hover:text-primary-light font-semibold text-sm flex items-center gap-1"
-                  >
-                    View Document
-                    <span className="text-xs">↗</span>
-                  </a>
+                  <div className="flex items-center gap-4">
+                    {isOwner && (
+                      <button 
+                        onClick={() => handleDeleteFile('synopsis')}
+                        className="text-gray-500 hover:text-red-500 transition-colors p-1"
+                        title="Delete Synopsis"
+                      >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                      </button>
+                    )}
+                    <a 
+                      href={project.synopsis} 
+                      target="_blank" 
+                      rel="noopener noreferrer"
+                      className="text-primary hover:text-primary-light font-semibold text-sm flex items-center gap-1"
+                    >
+                      View Document
+                      <span className="text-xs">↗</span>
+                    </a>
+                  </div>
                 </div>
               )}
               <p className="text-muted-text whitespace-pre-wrap">
@@ -446,14 +655,14 @@ export default function ProjectDetails() {
           {/* Owner */}
           <div className="flex items-center justify-between p-4 bg-card-bg rounded border border-gh/50">
             <div className="flex items-center gap-3">
-              <img
-                src={(typeof project.owner === 'object' ? project.owner.avatar : '') || "https://placehold.co/150"}
-                alt={typeof project.owner === 'object' ? project.owner.username : 'Owner'}
+              <img crossOrigin="anonymous"
+                src={(project.owner && typeof project.owner === 'object' ? project.owner.avatar : '') || "https://placehold.co/150"}
+                alt={project.owner && typeof project.owner === 'object' ? project.owner.username : 'Owner'}
                 className="w-10 h-10 rounded-full"
               />
               <div>
                 <p className="text-white font-semibold">
-                  {typeof project.owner === 'object' ? project.owner.username : 'Owner'}
+                  {project.owner && typeof project.owner === 'object' ? project.owner.username : 'Owner'}
                 </p>
                 <p className="text-sm text-gray-400">Owner</p>
               </div>
@@ -462,7 +671,7 @@ export default function ProjectDetails() {
 
           {/* Team Members */}
           {project.members
-            .filter(member => member._id !== (typeof project.owner === 'string' ? project.owner : project.owner._id)) // Filter out owner if they are in members list
+            ?.filter(member => member && member._id !== (typeof project.owner === 'string' ? project.owner : project.owner?._id)) // Filter out owner if they are in members list
             .map((member) => {
               const memberRole = project.memberRoles?.find(mr => mr.userId === member._id)?.role || 'Member';
               const isEditingThis = editingRole?.userId === member._id;
@@ -470,7 +679,7 @@ export default function ProjectDetails() {
               return (
                 <div key={member._id} className="flex items-center justify-between p-4 bg-dark-card rounded">
                   <div className="flex items-center gap-3">
-                    <img
+                    <img crossOrigin="anonymous"
                       src={member.avatar || "https://placehold.co/150"}
                       alt={member.username}
                       className="w-10 h-10 rounded-full"
@@ -514,13 +723,13 @@ export default function ProjectDetails() {
       {/* Community Insights / Comments */}
       <Card className="mb-8">
         <h3 className="text-lg font-semibold text-white mb-6 flex items-center gap-2">
-          <span>💬</span> Community Insights
+          <CommentIcon className="w-5 h-5 text-primary" /> Community Insights
         </h3>
         
         {user ? (
           <form onSubmit={handleComment} className="mb-8">
             <div className="flex gap-4">
-              <img
+              <img crossOrigin="anonymous"
                 src={user.avatar || 'https://placehold.co/40'}
                 alt={user.username}
                 className="w-10 h-10 rounded-full border border-gh"
@@ -555,17 +764,30 @@ export default function ProjectDetails() {
           {project.comments && project.comments.length > 0 ? (
             project.comments.map((comment) => (
               <div key={comment._id} className="flex gap-4">
-                <img
-                  src={comment.userId.avatar || 'https://placehold.co/40'}
-                  alt={comment.userId.username}
+                <img crossOrigin="anonymous"
+                  src={comment.userId?.avatar || 'https://placehold.co/40'}
+                  alt={comment.userId?.username}
                   className="w-10 h-10 rounded-full border border-gh shrink-0"
                 />
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className="font-bold text-white text-sm">{comment.userId.username}</span>
-                    <span className="text-[10px] text-gray-500">
-                      {new Date(comment.createdAt).toLocaleDateString()}
-                    </span>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-white text-sm">{comment.userId?.username}</span>
+                      <span className="text-[10px] text-gray-500">
+                        {new Date(comment.createdAt).toLocaleDateString()}
+                      </span>
+                    </div>
+                    {(user?._id === (typeof comment.userId === 'string' ? comment.userId : comment.userId?._id) || user?._id === (typeof project.owner === 'string' ? project.owner : project.owner?._id)) && (
+                      <button
+                        onClick={() => handleDeleteComment(comment._id)}
+                        className="text-gray-500 hover:text-red-500 transition-colors"
+                        title="Delete Insight"
+                      >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                      </button>
+                    )}
                   </div>
                   <p className="text-gray-300 text-sm leading-relaxed whitespace-pre-wrap">
                     {comment.content}
@@ -582,16 +804,17 @@ export default function ProjectDetails() {
       </Card>
 
       {(isOwner || isMember) && (
-        <div className="mb-8">
-           <ProjectChat projectId={project._id} memberRoles={project.memberRoles} />
-        </div>
+        <FloatingChat 
+          projectId={project._id} 
+          projectName={project.title}
+        />
       )}
 
       {/* Project Showcase */}
       {project.status === 'COMPLETED' && (project.projectReport || (project.media && project.media.length > 0)) && (
         <Card className="mb-8">
-          <div className="flex items-center gap-2 mb-6">
-            <span className="text-2xl">🏆</span>
+          <div className="flex items-center gap-3 mb-6">
+            <TrophyIcon className="w-8 h-8 text-yellow-500" />
             <h2 className="text-2xl font-bold text-white">Project Showcase</h2>
           </div>
 
@@ -603,7 +826,7 @@ export default function ProjectDetails() {
                   {/* First set of images */}
                   {project.media.map((url, index) => (
                     <div key={`media-1-${index}`} className="flex-shrink-0">
-                      <img 
+                      <img crossOrigin="anonymous" 
                         src={url} 
                         alt={`Showcase ${index + 1}`} 
                         className="rounded-lg h-64 w-auto object-contain border border-gh shadow-lg hover:scale-[1.02] transition-transform"
@@ -613,7 +836,7 @@ export default function ProjectDetails() {
                   {/* Duplicate set for seamless looping */}
                   {project.media.map((url, index) => (
                     <div key={`media-2-${index}`} className="flex-shrink-0">
-                      <img 
+                      <img crossOrigin="anonymous" 
                         src={url} 
                         alt={`Showcase ${index + 1} clone`} 
                         className="rounded-lg h-64 w-auto object-contain border border-gh shadow-lg hover:scale-[1.02] transition-transform"
@@ -633,14 +856,27 @@ export default function ProjectDetails() {
               <h3 className="text-lg font-semibold text-white mb-2">Project Report</h3>
               <div className="bg-dark-bg p-4 rounded-lg border border-dark-card flex items-center justify-between">
                 <span className="text-gray-300">Detailed Project Report</span>
-                <a 
-                  href={project.projectReport} 
-                  target="_blank" 
-                  rel="noopener noreferrer"
-                  className="text-primary hover:text-primary-light font-semibold flex items-center gap-2"
-                >
-                  Download Report 📁
-                </a>
+                <div className="flex items-center gap-4">
+                  {isOwner && (
+                    <button 
+                      onClick={() => handleDeleteFile('projectReport')}
+                      className="text-gray-500 hover:text-red-500 transition-colors p-1"
+                      title="Delete Report"
+                    >
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                      </svg>
+                    </button>
+                  )}
+                  <a 
+                    href={project.projectReport} 
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                    className="text-primary hover:text-primary-light font-semibold flex items-center gap-2"
+                  >
+                    Download Report <FolderIcon className="w-4 h-4" />
+                  </a>
+                </div>
               </div>
             </div>
           )}
@@ -654,7 +890,7 @@ export default function ProjectDetails() {
                   rel="noopener noreferrer"
                   className="flex items-center justify-center gap-3 p-4 bg-primary/10 border border-primary/20 rounded-lg text-primary font-bold hover:bg-primary/20 transition-all group"
                 >
-                  <span>🚀</span>
+                  <RocketIcon className="w-5 h-5 text-primary group-hover:scale-110 transition-transform" />
                   Launch Application
                   <span className="group-hover:translate-x-1 transition-transform">→</span>
                 </a>
@@ -684,11 +920,24 @@ export default function ProjectDetails() {
               {project.status === 'COMPLETED' ? 'Edit Showcase' : 'Complete Project'}
             </h3>
             <div className="space-y-6 max-h-[80vh] overflow-y-auto pr-2">
-              <FileUpload 
-                label={project.status === 'COMPLETED' ? "Update Project Synopsis (Optional)" : "Project Synopsis (Optional)"}
-                onUpload={handleSynopsisUpload}
-                accept=".pdf,.doc,.docx,.txt"
-              />
+              <div>
+                <FileUpload 
+                  label={project.status === 'COMPLETED' ? "Update Project Synopsis (Optional)" : "Project Synopsis (Optional)"}
+                  onUpload={handleSynopsisUpload}
+                  accept=".pdf,.doc,.docx,.txt"
+                />
+                {completionData.synopsis && (
+                  <div className="flex items-center justify-between mt-2 p-2 bg-secondary/50 rounded border border-gh">
+                    <span className="text-xs text-gray-400 truncate max-w-[200px]">Current: Synopsis Uploaded</span>
+                    <button 
+                      onClick={removeSynopsis}
+                      className="text-xs text-red-400 hover:text-red-300 font-bold"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                )}
+              </div>
 
               <div>
                 <label className="block text-sm font-semibold text-gray-300 mb-2">Deployment Link</label>
@@ -712,17 +961,50 @@ export default function ProjectDetails() {
                 />
               </div>
 
-              <FileUpload 
-                label={project.status === 'COMPLETED' ? "Update Final Project Report" : "Final Project Report (PDF/Doc)"}
-                onUpload={handleReportUpload}
-                accept=".pdf,.doc,.docx"
-              />
+              <div>
+                <FileUpload 
+                  label={project.status === 'COMPLETED' ? "Update Final Project Report" : "Final Project Report (PDF/Doc)"}
+                  onUpload={handleReportUpload}
+                  accept=".pdf,.doc,.docx"
+                />
+                {completionData.projectReport && (
+                  <div className="flex items-center justify-between mt-2 p-2 bg-secondary/50 rounded border border-gh">
+                    <span className="text-xs text-gray-400 truncate max-w-[200px]">Current: Report Uploaded</span>
+                    <button 
+                      onClick={removeReport}
+                      className="text-xs text-red-400 hover:text-red-300 font-bold"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <FileUpload 
+                  label={project.status === 'COMPLETED' ? "Update Featured Thumbnail" : "Featured Project Thumbnail"}
+                  onUpload={(url) => setCompletionData(prev => ({ ...prev, thumbnail: url }))}
+                  accept="image/*"
+                />
+                {completionData.thumbnail && (
+                  <div className="mt-2 relative inline-block">
+                    <img crossOrigin="anonymous" src={completionData.thumbnail} alt="Thumbnail preview" className="w-32 h-20 object-cover rounded-lg border border-white/10" />
+                    <button 
+                      type="button"
+                      onClick={() => setCompletionData(prev => ({ ...prev, thumbnail: '' }))}
+                      className="absolute -top-1 -right-1 bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs"
+                    >
+                      ×
+                    </button>
+                  </div>
+                )}
+              </div>
 
               <MultiImageUpload 
                 label={project.status === 'COMPLETED' ? "Update Showcase Media" : "Showcase Media / Screenshots"}
                 onUpload={handleMediaUpload}
                 value={completionData.media}
-                maxFiles={8}
+                maxFiles={4}
               />
 
               <div className="flex gap-3 pt-6 pb-2">

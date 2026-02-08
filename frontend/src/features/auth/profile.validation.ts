@@ -43,6 +43,7 @@ const techStacks = [
 export const profileCompletionSchema = z.object({
   bio: z.string().max(500, 'Bio must be at most 500 characters').optional().or(z.literal('')),
   avatar: z.string().url('Invalid Avatar URL').optional().or(z.literal('')),
+  avatarPublicId: z.string().optional().or(z.literal('')),
   skills: z.array(z.string()).optional(),
   experienceLevel: z
     .enum(['beginner', 'intermediate', 'advanced', 'expert'])

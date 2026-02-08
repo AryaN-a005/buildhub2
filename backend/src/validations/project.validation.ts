@@ -8,8 +8,10 @@ export const createProjectSchema = z.object({
     description: z.string().min(10).max(1000).trim(),
     longDescription: z.string().max(5000).optional(),
     thumbnail: z.string().url('Invalid thumbnail URL').optional().or(z.literal('')),
+    thumbnailPublicId: z.string().optional().or(z.literal('')),
     requiredTechStack: z.array(z.string()).min(1),
     synopsis: z.string().optional().or(z.literal('')),
+    synopsisPublicId: z.string().optional().or(z.literal('')),
     requiredSkillsGrouped: z.object({
       frontend: z.array(z.string()).optional(),
       backend: z.array(z.string()).optional(),
@@ -25,8 +27,15 @@ export const updateProjectSchema = z.object({
     description: z.string().min(10).max(1000).optional(),
     longDescription: z.string().max(5000).optional(),
     thumbnail: z.string().url('Invalid thumbnail URL').optional().or(z.literal('')),
+    thumbnailPublicId: z.string().optional().or(z.literal('')),
     githubLink: z.string().url().optional().or(z.literal('')),
     deploymentLink: z.string().url().optional().or(z.literal('')),
+    media: z.array(z.string()).max(4, 'Maximum 4 images allowed').optional(),
+    mediaPublicIds: z.array(z.string()).max(4).optional(),
+    synopsis: z.string().optional().or(z.literal('')),
+    synopsisPublicId: z.string().optional().or(z.literal('')),
+    projectReport: z.string().optional().or(z.literal('')),
+    projectReportPublicId: z.string().optional().or(z.literal('')),
     requiredTechStack: z.array(z.string()).optional(),
     requiredSkillsGrouped: z.object({
       frontend: z.array(z.string()).optional(),
@@ -35,6 +44,24 @@ export const updateProjectSchema = z.object({
     }).optional(),
     lookingForRoles: z.array(z.string()).optional(),
     experienceRequired: z.enum(['any', 'intermediate', 'advanced']).optional(),
+  }),
+  params: z.object({
+    projectId: z.string().regex(objectIdRegex, 'Invalid project ID'),
+  }),
+})
+
+export const completeProjectSchema = z.object({
+  body: z.object({
+    deploymentLink: z.string().url().optional().or(z.literal('')),
+    githubLink: z.string().url().optional().or(z.literal('')),
+    media: z.array(z.string()).min(1, 'Please add at least one image').max(4, 'Maximum 4 images allowed'),
+    mediaPublicIds: z.array(z.string()).min(1).max(4).optional(),
+    thumbnail: z.string().url('Invalid thumbnail URL').optional().or(z.literal('')),
+    thumbnailPublicId: z.string().optional().or(z.literal('')),
+    synopsis: z.string().optional().or(z.literal('')),
+    synopsisPublicId: z.string().optional().or(z.literal('')),
+    projectReport: z.string().optional().or(z.literal('')),
+    projectReportPublicId: z.string().optional().or(z.literal('')),
   }),
   params: z.object({
     projectId: z.string().regex(objectIdRegex, 'Invalid project ID'),

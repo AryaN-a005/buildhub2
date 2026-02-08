@@ -34,9 +34,11 @@ export default function Dashboard() {
         setProjects(myProjectsRes.data.projects || myProjectsRes.data.data || []);
         
         // Filter out projects where the user is already a member or owner
-        const recommendations = (recommendedRes.data.projects || []).filter((p: Project) => 
-          p.owner._id !== user?._id && !p.members.some(m => m._id === user?._id)
-        );
+        const recommendations = (recommendedRes.data.projects || []).filter((p: Project) => {
+          const ownerId = p.owner && (typeof p.owner === 'string' ? p.owner : p.owner._id);
+          const isMember = p.members?.some(m => m && (typeof m === 'string' ? m === user?._id : m._id === user?._id));
+          return ownerId !== user?._id && !isMember;
+        });
         setRecommendedProjects(recommendations);
         
         setError(null);
@@ -97,7 +99,7 @@ export default function Dashboard() {
         </Link>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-3 mb-8">
+      <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 mb-8">
         {stats.map((stat) => (
           <StatCard key={stat.label} label={stat.label} value={stat.value} trend={stat.trend} />
         ))}
@@ -120,7 +122,7 @@ export default function Dashboard() {
                   <Link key={project._id} to={`/projects/${project._id}`}>
                     <div className="flex gap-3 p-3 rounded-lg border border-gh bg-card-bg hover:border-primary/50 hover:bg-secondary/30 transition-colors group cursor-pointer">
                       {project.thumbnail ? (
-                        <img
+                        <img crossOrigin="anonymous"
                           src={project.thumbnail}
                           alt={project.title}
                           className="w-16 h-16 rounded-lg object-cover flex-shrink-0 border border-gh"
@@ -169,7 +171,7 @@ export default function Dashboard() {
                   <Link key={project._id} to={`/projects/${project._id}`} className="block">
                     <div className="flex items-start gap-3 text-sm p-3 rounded-lg hover:bg-secondary/50 transition-colors group cursor-pointer border border-transparent hover:border-primary/30">
                       {project.thumbnail ? (
-                        <img
+                        <img crossOrigin="anonymous"
                           src={project.thumbnail}
                           alt={project.title}
                           className="w-12 h-12 rounded-lg object-cover flex-shrink-0 border border-gh"
@@ -186,7 +188,7 @@ export default function Dashboard() {
                         </div>
                         <p className="text-xs text-gray-400 line-clamp-2 mt-1">{project.description}</p>
                         <div className="flex gap-1 mt-2 flex-wrap">
-                          {project.requiredTechStack.filter(t => user?.skills?.includes(t)).slice(0, 3).map(tech => (
+                          {project.requiredTechStack?.filter(t => user?.skills?.includes(t)).slice(0, 3).map(tech => (
                             <span key={tech} className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded border border-primary/20">
                               {tech}
                             </span>

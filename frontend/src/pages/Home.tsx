@@ -18,7 +18,7 @@ const Home = () => {
         
         <div className="max-w-7xl mx-auto px-6 relative z-10">
           <div className="max-w-4xl">
-            <h1 className="text-6xl md:text-8xl font-extrabold text-white mb-8 tracking-tighter leading-[1.1]">
+            <h1 className="text-5xl md:text-8xl font-extrabold text-white mb-8 tracking-tighter leading-[1.1]">
               The collaboration platform for <span className="text-gradient">modern builders.</span>
             </h1>
             <p className="text-xl md:text-2xl text-muted-text mb-10 max-w-2xl leading-relaxed">

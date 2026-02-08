@@ -15,7 +15,10 @@ const CreateProject = () => {
     title: '',
     description: '',
     longDescription: '',
+    thumbnail: '',
+    thumbnailPublicId: '',
     synopsis: '',
+    synopsisPublicId: '',
     technologies: '',
   });
 
@@ -24,8 +27,12 @@ const CreateProject = () => {
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleFileUpload = (field: string, url: string) => {
-    setFormData(prev => ({ ...prev, [field]: url }));
+  const handleFileUpload = (field: string, url: string, publicId: string) => {
+    setFormData(prev => ({ 
+      ...prev, 
+      [field]: url,
+      [`${field}PublicId`]: publicId 
+    }));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -42,7 +49,10 @@ const CreateProject = () => {
         title: formData.title,
         description: formData.description,
         longDescription: formData.longDescription,
+        thumbnail: formData.thumbnail,
+        thumbnailPublicId: formData.thumbnailPublicId,
         synopsis: formData.synopsis,
+        synopsisPublicId: formData.synopsisPublicId,
         requiredTechStack,
       });
 
@@ -93,8 +103,28 @@ const CreateProject = () => {
 
             <div className="md:col-span-2">
               <FileUpload 
+                label="Project Thumbnail (Optional)"
+                onUpload={(url, publicId) => handleFileUpload('thumbnail', url, publicId)}
+                accept="image/*"
+              />
+              {formData.thumbnail && (
+                <div className="mt-2 relative inline-block">
+                  <img src={formData.thumbnail} alt="Thumbnail preview" className="w-32 h-20 object-cover rounded-lg border border-white/10" />
+                  <button 
+                    type="button"
+                    onClick={() => handleFileUpload('thumbnail', '', '')}
+                    className="absolute -top-1 -right-1 bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs"
+                  >
+                    ×
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <div className="md:col-span-2">
+              <FileUpload 
                 label="Project Synopsis (Optional, PDF/Doc/Text)"
-                onUpload={(url) => handleFileUpload('synopsis', url)}
+                onUpload={(url, publicId) => handleFileUpload('synopsis', url, publicId)}
                 accept=".txt,.pdf,.doc,.docx"
               />
             </div>
