@@ -46,6 +46,16 @@ export class ProjectController {
 
     const project = await ProjectService.getProjectById(projectId)
 
+    const isOwner = project.owner && (typeof project.owner === 'string' 
+      ? project.owner === req.userId 
+      : (project.owner as any)._id?.toString() === req.userId)
+
+    const isMember = project.members.some((member: any) => 
+      (typeof member === 'string' ? member === req.userId : member._id?.toString() === req.userId)
+    )
+
+    const canSeePrivateInfo = isOwner || isMember
+
     res.json({
       _id: project._id.toString(),
       title: project.title,
@@ -55,11 +65,18 @@ export class ProjectController {
       synopsis: project.synopsis,
       projectReport: project.projectReport,
       owner: project.owner,
-      members: project.members,
+      members: project.members.map((member: any) => ({
+        _id: member._id,
+        username: member.username,
+        avatar: member.avatar,
+        headline: member.headline,
+        // Only show email to members/owner
+        email: canSeePrivateInfo ? member.email : undefined,
+      })),
       memberRoles: project.memberRoles,
       requiredTechStack: project.requiredTechStack,
       status: project.status,
-      joinRequests: project.joinRequests,
+      joinRequests: isOwner ? project.joinRequests : [],
       averageRating: project.averageRating,
       totalRatings: project.totalRatings,
       ratings: project.ratings,
@@ -104,9 +121,12 @@ export class ProjectController {
         owner: project.owner,
         requiredTechStack: project.requiredTechStack,
         status: project.status,
-        members: project.members,
+        members: project.members.map((member: any) => ({
+          _id: member._id,
+          username: member.username,
+          avatar: member.avatar,
+        })),
         memberRoles: project.memberRoles,
-        joinRequests: project.joinRequests,
         deploymentLink: project.deploymentLink,
         githubLink: project.githubLink,
         media: project.media,
@@ -135,10 +155,13 @@ export class ProjectController {
         projectReport: project.projectReport,
         owner: project.owner,
         status: project.status,
-        members: project.members,
+        members: project.members.map((member: any) => ({
+          _id: member._id,
+          username: member.username,
+          avatar: member.avatar,
+        })),
         memberRoles: project.memberRoles,
         requiredTechStack: project.requiredTechStack,
-        joinRequests: project.joinRequests,
         deploymentLink: project.deploymentLink,
         githubLink: project.githubLink,
         media: project.media,
@@ -240,10 +263,13 @@ export class ProjectController {
         projectReport: project.projectReport,
         owner: project.owner,
         status: project.status,
-        members: project.members,
+        members: project.members.map((member: any) => ({
+          _id: member._id,
+          username: member.username,
+          avatar: member.avatar,
+        })),
         memberRoles: project.memberRoles,
         requiredTechStack: project.requiredTechStack,
-        joinRequests: project.joinRequests,
         deploymentLink: project.deploymentLink,
         githubLink: project.githubLink,
         media: project.media,
@@ -367,7 +393,7 @@ export class ProjectController {
     res.json({
       message: 'Trending projects retrieved',
       count: projects.length,
-      projects: projects.map((project) => ({
+      projects: projects.map((project: any) => ({
         _id: project._id.toString(),
         title: project.title,
         description: project.description,

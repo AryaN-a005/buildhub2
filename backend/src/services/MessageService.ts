@@ -31,10 +31,17 @@ export class MessageService {
     return message
   }
 
-  async getProjectMessages(projectId: string, limit: number = 50): Promise<IMessage[]> {
+  async getProjectMessages(projectId: string, userId: string, limit: number = 50): Promise<IMessage[]> {
     const project = await Project.findById(projectId)
     if (!project) {
       throw new AppError(404, 'Project not found')
+    }
+
+    const isMember = project.members.some((id) => id.toString() === userId)
+    const isOwner = project.owner.toString() === userId
+
+    if (!isMember && !isOwner) {
+      throw new AppError(403, 'You are not a member of this project')
     }
 
     return Message.find({ projectId })
@@ -50,8 +57,12 @@ export class MessageService {
       throw new AppError(404, 'Message not found')
     }
 
-    if (message.userId.toString() !== userId) {
-      throw new AppError(403, 'You can only delete your own messages')
+    const project = await Project.findById(message.projectId)
+    const isProjectOwner = project?.owner.toString() === userId
+    const isMessageAuthor = message.userId.toString() === userId
+
+    if (!isMessageAuthor && !isProjectOwner) {
+      throw new AppError(403, 'You are not authorized to delete this message')
     }
 
     await Message.findByIdAndDelete(messageId)

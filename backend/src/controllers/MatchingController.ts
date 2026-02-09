@@ -11,6 +11,16 @@ export class MatchingController {
     const { projectId } = req.params
 
     const project = await ProjectService.getProjectById(projectId)
+    
+    const isOwner = project.owner && (typeof project.owner === 'string' 
+      ? project.owner === req.userId 
+      : (project.owner as any)._id?.toString() === req.userId)
+
+    if (!isOwner) {
+      res.status(403).json({ message: 'Only project owner can get developer suggestions' })
+      return
+    }
+
     // Get users who are not already members or owners
     const users = await User.find({
       _id: { $nin: project.members },

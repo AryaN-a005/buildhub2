@@ -139,7 +139,7 @@ export class ProjectService {
     }
 
     const joinRequest = project.joinRequests.find(
-      (req) => req.userId.toString() === requestUserId && req.status === 'PENDING',
+      (req) => req.userId.equals(new mongoose.Types.ObjectId(requestUserId)) && req.status === 'PENDING',
     )
 
     if (!joinRequest) {
@@ -158,6 +158,9 @@ export class ProjectService {
       project.status = 'TEAM_FULL'
     }
 
+    project.markModified('joinRequests')
+    project.markModified('members')
+    project.markModified('memberRoles')
     await project.save()
 
     return this.getProjectById(projectId)
@@ -178,7 +181,7 @@ export class ProjectService {
     }
 
     const joinRequest = project.joinRequests.find(
-      (req) => req.userId.toString() === requestUserId && req.status === 'PENDING',
+      (req) => req.userId.equals(new mongoose.Types.ObjectId(requestUserId)) && req.status === 'PENDING',
     )
 
     if (!joinRequest) {
@@ -186,6 +189,7 @@ export class ProjectService {
     }
 
     joinRequest.status = 'REJECTED'
+    project.markModified('joinRequests')
     await project.save()
 
     return this.getProjectById(projectId)

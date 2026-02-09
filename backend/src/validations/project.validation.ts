@@ -96,7 +96,6 @@ export const joinProjectSchema = z.object({
 export const approveRequestSchema = z.object({
   body: z.object({
     userId: z.string().regex(objectIdRegex, 'Invalid user ID'),
-    action: z.enum(['approve', 'reject']),
   }),
   params: z.object({
     projectId: z.string().regex(objectIdRegex, 'Invalid project ID'),
