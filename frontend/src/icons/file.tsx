@@ -1,5 +1,3 @@
-import React from 'react';
-
 export default function FileIcon({ className = "w-5 h-5" }: { className?: string }) {
   return (
     <svg 

@@ -419,6 +419,7 @@ const MyProfile = () => {
                       setFormData({
                         bio: user.bio || '',
                         avatar: user.avatar || '',
+                        avatarPublicId: user.avatarPublicId || '',
                         skills: user.skills || [],
                         location: user.location || '',
                         availability: user.availability || 'OPEN',

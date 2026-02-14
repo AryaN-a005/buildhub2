@@ -76,7 +76,7 @@ const Home = () => {
 
             <div className="relative hidden lg:block">
               {/* Product Mockup Visual */}
-              <div className="relative z-10 rounded-2xl border border-gh bg-[#0d1117]/90 backdrop-blur-2xl shadow-[0_0_100px_rgba(31,111,235,0.15)] overflow-hidden group animate-float">
+              <div className="relative z-10 rounded-2xl border border-gh bg-[#0d1117]/90 backdrop-blur-2xl shadow-[0_0_100px_rgba(31,111,235,0.15)] overflow-hidden group animate-float animate-glow">
                 {/* Window Controls */}
                 <div className="flex items-center gap-2 px-6 py-4 border-b border-gh bg-[#161b22]">
                   <div className="flex gap-2">

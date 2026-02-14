@@ -306,6 +306,8 @@ export default function ProjectDetails() {
       addNotification('Project showcase updated!', 'success');
     } catch (err) {
       console.error("Failed to complete project", err);
+      const axiosError = err as AxiosError<{ message?: string }>;
+      addNotification(axiosError.response?.data?.message || 'Failed to update project showcase', 'error');
     } finally {
       setCompletionLoading(false);
     }
@@ -925,6 +927,8 @@ export default function ProjectDetails() {
                   label={project.status === 'COMPLETED' ? "Update Project Synopsis (Optional)" : "Project Synopsis (Optional)"}
                   onUpload={handleSynopsisUpload}
                   accept=".pdf,.doc,.docx,.txt"
+                  uploadType="attachment"
+                  maxSizeMB={5}
                 />
                 {completionData.synopsis && (
                   <div className="flex items-center justify-between mt-2 p-2 bg-secondary/50 rounded border border-gh">
@@ -956,7 +960,7 @@ export default function ProjectDetails() {
                   type="url"
                   value={completionData.githubLink}
                   onChange={(e) => setCompletionData({ ...completionData, githubLink: e.target.value })}
-                  placeholder="https://github.com/username/repo"
+                  placeholder="https://github.com/AryaN-a005/your-repo"
                   className="input-field"
                 />
               </div>
@@ -966,6 +970,8 @@ export default function ProjectDetails() {
                   label={project.status === 'COMPLETED' ? "Update Final Project Report" : "Final Project Report (PDF/Doc)"}
                   onUpload={handleReportUpload}
                   accept=".pdf,.doc,.docx"
+                  uploadType="attachment"
+                  maxSizeMB={5}
                 />
                 {completionData.projectReport && (
                   <div className="flex items-center justify-between mt-2 p-2 bg-secondary/50 rounded border border-gh">
@@ -985,6 +991,8 @@ export default function ProjectDetails() {
                   label={project.status === 'COMPLETED' ? "Update Featured Thumbnail" : "Featured Project Thumbnail"}
                   onUpload={(url) => setCompletionData(prev => ({ ...prev, thumbnail: url }))}
                   accept="image/*"
+                  uploadType="banner"
+                  maxSizeMB={2}
                 />
                 {completionData.thumbnail && (
                   <div className="mt-2 relative inline-block">
@@ -1003,8 +1011,9 @@ export default function ProjectDetails() {
               <MultiImageUpload 
                 label={project.status === 'COMPLETED' ? "Update Showcase Media" : "Showcase Media / Screenshots"}
                 onUpload={handleMediaUpload}
-                value={completionData.media}
+                value={completionData.media.map((url, i) => ({ url, publicId: completionData.mediaPublicIds[i] }))}
                 maxFiles={4}
+                uploadType="screenshot"
               />
 
               <div className="flex gap-3 pt-6 pb-2">

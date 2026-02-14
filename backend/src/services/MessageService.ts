@@ -31,7 +31,12 @@ export class MessageService {
     return message
   }
 
-  async getProjectMessages(projectId: string, userId: string, limit: number = 50): Promise<IMessage[]> {
+  async getProjectMessages(
+    projectId: string,
+    userId: string,
+    limit: number = 50,
+    skip: number = 0,
+  ): Promise<IMessage[]> {
     const project = await Project.findById(projectId)
     if (!project) {
       throw new AppError(404, 'Project not found')
@@ -47,6 +52,7 @@ export class MessageService {
     return Message.find({ projectId })
       .populate('userId', 'username avatar')
       .sort({ createdAt: -1 })
+      .skip(skip)
       .limit(limit)
       .then((messages) => messages.reverse())
   }

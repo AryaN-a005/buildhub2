@@ -57,7 +57,6 @@ export class UserService {
     // Handle avatar removal
     if (updates.avatar === '' && user.avatarPublicId) {
       await deleteFromCloudinary(user.avatarPublicId)
-      // @ts-ignore
       updates.avatarPublicId = ''
     }
 
@@ -67,16 +66,18 @@ export class UserService {
     return user
   }
 
-  async searchByTechStack(techStack: string[], limit: number = 20): Promise<IUser[]> {
+  async searchByTechStack(techStack: string[], limit: number = 20, skip: number = 0): Promise<IUser[]> {
     return User.find({
       techStack: { $in: techStack },
     })
+      .skip(skip)
       .limit(limit)
       .select('-password')
   }
 
-  async searchAvailableUsers(limit: number = 20): Promise<IUser[]> {
+  async searchAvailableUsers(limit: number = 20, skip: number = 0): Promise<IUser[]> {
     return User.find({ availability: 'OPEN' })
+      .skip(skip)
       .limit(limit)
       .select('-password')
   }

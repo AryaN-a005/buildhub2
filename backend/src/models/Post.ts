@@ -11,6 +11,7 @@ export interface IPost extends Document {
   imagePublicIds?: string[]
   likes: mongoose.Types.ObjectId[]
   comments: IComment[]
+  engagement?: number
   createdAt: Date
   updatedAt: Date
 }

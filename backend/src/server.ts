@@ -41,4 +41,12 @@ process.on('SIGINT', async () => {
   })
 })
 
+process.on('SIGTERM', async () => {
+  console.log('\nSIGTERM received. Shutting down server...')
+  server.close(() => {
+    console.log('Server closed')
+    process.exit(0)
+  })
+})
+
 startServer()

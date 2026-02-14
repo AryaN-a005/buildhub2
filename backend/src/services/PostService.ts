@@ -44,6 +44,7 @@ export class PostService {
 
     const postObj = post.toObject() as IPost
     postObj.comments = comments as unknown as IComment[]
+    postObj.engagement = (post.likes?.length || 0) + (comments.length || 0)
 
     return postObj
   }
@@ -67,10 +68,23 @@ export class PostService {
       .skip(skip)
       .limit(limit)
 
-    return posts.filter(post => post.userId !== null)
+    const comments = await Comment.find({
+      refId: { $in: posts.map((p) => p._id) },
+      refType: 'Post',
+    })
+
+    const postsWithEngagement = posts.map((post) => {
+      const postComments = comments.filter((c) => c.refId.toString() === post._id.toString())
+      const postObj = post.toObject() as IPost
+      postObj.comments = postComments as unknown as IComment[]
+      postObj.engagement = (post.likes?.length || 0) + (postComments.length || 0)
+      return postObj
+    })
+
+    return postsWithEngagement.filter((post) => post.userId !== null)
   }
 
-  async getTrendingPosts(limit: number = 20, skip: number = 0): Promise<any[]> {
+  async getTrendingPosts(limit: number = 20, skip: number = 0): Promise<IPost[]> {
     return Post.aggregate([
       {
         $lookup: {
@@ -105,15 +119,28 @@ export class PostService {
           { path: 'likes', select: 'username avatar' }
         ]),
       )
-      .then(posts => posts.filter((post: any) => post.userId !== null))
+      .then(posts => posts.filter((post: IPost) => post.userId !== null))
   }
 
   async getUserPosts(userId: string, limit: number = 20): Promise<IPost[]> {
-    return Post.find({ userId })
+    const posts = await Post.find({ userId })
       .populate('userId', 'username avatar')
       .populate('likes', 'username avatar')
       .sort({ createdAt: -1 })
       .limit(limit)
+
+    const comments = await Comment.find({
+      refId: { $in: posts.map((p) => p._id) },
+      refType: 'Post',
+    })
+
+    return posts.map((post) => {
+      const postComments = comments.filter((c) => c.refId.toString() === post._id.toString())
+      const postObj = post.toObject() as IPost
+      postObj.comments = postComments as unknown as IComment[]
+      postObj.engagement = (post.likes?.length || 0) + (postComments.length || 0)
+      return postObj
+    })
   }
 
   async likePost(postId: string, userId: string): Promise<IPost> {

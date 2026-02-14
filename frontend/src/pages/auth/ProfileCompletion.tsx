@@ -178,6 +178,8 @@ const ProfileCompletion = () => {
               label="Profile Picture"
               onUpload={handleAvatarUpload}
               accept="image/*"
+              uploadType="avatar"
+              maxSizeMB={1}
               className="w-full"
             />
             {formData.avatar && (
@@ -292,7 +294,7 @@ const ProfileCompletion = () => {
                   value={formData.socialLinks.github}
                   onChange={handleSocialLinkChange}
                   className="input-field"
-                  placeholder="https://github.com/username"
+                  placeholder="https://github.com/AryaN-a005"
                 />
               </div>
               <div>
@@ -314,7 +316,7 @@ const ProfileCompletion = () => {
                   value={formData.socialLinks.twitter}
                   onChange={handleSocialLinkChange}
                   className="input-field"
-                  placeholder="https://twitter.com/username"
+                  placeholder="https://x.com/Aryan14383323?t=-NyAsyIh8_wSBLNOxWVwgA&s=09"
                 />
               </div>
               <div>

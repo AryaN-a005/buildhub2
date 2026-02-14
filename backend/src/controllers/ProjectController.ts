@@ -1,6 +1,8 @@
 import { Response } from 'express'
 import { AuthRequest } from '../middleware/auth'
 import ProjectService from '../services/ProjectService'
+import { IUser } from '../models/User'
+import { IProject } from '../models/Project'
 
 export class ProjectController {
   async createProject(req: AuthRequest, res: Response) {
@@ -48,10 +50,10 @@ export class ProjectController {
 
     const isOwner = project.owner && (typeof project.owner === 'string' 
       ? project.owner === req.userId 
-      : (project.owner as any)._id?.toString() === req.userId)
+      : (project.owner as IUser)._id?.toString() === req.userId)
 
-    const isMember = project.members.some((member: any) => 
-      (typeof member === 'string' ? member === req.userId : member._id?.toString() === req.userId)
+    const isMember = project.members.some((member: string | IUser) => 
+      (typeof member === 'string' ? member === req.userId : (member as IUser)._id?.toString() === req.userId)
     )
 
     const canSeePrivateInfo = isOwner || isMember
@@ -65,14 +67,17 @@ export class ProjectController {
       synopsis: project.synopsis,
       projectReport: project.projectReport,
       owner: project.owner,
-      members: project.members.map((member: any) => ({
-        _id: member._id,
-        username: member.username,
-        avatar: member.avatar,
-        headline: member.headline,
-        // Only show email to members/owner
-        email: canSeePrivateInfo ? member.email : undefined,
-      })),
+      members: project.members.filter((m: string | IUser) => m !== null).map((member: string | IUser) => {
+        const m = member as IUser
+        return {
+          _id: m._id,
+          username: m.username,
+          avatar: m.avatar,
+          headline: m.headline,
+          // Only show email to members/owner
+          email: canSeePrivateInfo ? m.email : undefined,
+        }
+      }),
       memberRoles: project.memberRoles,
       requiredTechStack: project.requiredTechStack,
       status: project.status,
@@ -93,7 +98,7 @@ export class ProjectController {
   }
 
   async getAllProjects(req: AuthRequest, res: Response) {
-    const { status, techStack, limit = 20 } = req.query
+    const { status, techStack, limit = 20, skip = 0 } = req.query
 
     const techStackArray = Array.isArray(techStack)
       ? (techStack as string[])
@@ -105,6 +110,7 @@ export class ProjectController {
       status as string | undefined,
       techStackArray,
       Number(limit),
+      Number(skip),
     )
 
     res.json({
@@ -121,11 +127,14 @@ export class ProjectController {
         owner: project.owner,
         requiredTechStack: project.requiredTechStack,
         status: project.status,
-        members: project.members.map((member: any) => ({
-          _id: member._id,
-          username: member.username,
-          avatar: member.avatar,
-        })),
+        members: project.members.filter((m: string | IUser) => m !== null).map((member: string | IUser) => {
+          const m = member as IUser
+          return {
+            _id: m._id,
+            username: m.username,
+            avatar: m.avatar,
+          }
+        }),
         memberRoles: project.memberRoles,
         deploymentLink: project.deploymentLink,
         githubLink: project.githubLink,
@@ -155,11 +164,14 @@ export class ProjectController {
         projectReport: project.projectReport,
         owner: project.owner,
         status: project.status,
-        members: project.members.map((member: any) => ({
-          _id: member._id,
-          username: member.username,
-          avatar: member.avatar,
-        })),
+        members: project.members.filter((m: string | IUser) => m !== null).map((member: string | IUser) => {
+          const m = member as IUser
+          return {
+            _id: m._id,
+            username: m.username,
+            avatar: m.avatar,
+          }
+        }),
         memberRoles: project.memberRoles,
         requiredTechStack: project.requiredTechStack,
         deploymentLink: project.deploymentLink,
@@ -263,11 +275,14 @@ export class ProjectController {
         projectReport: project.projectReport,
         owner: project.owner,
         status: project.status,
-        members: project.members.map((member: any) => ({
-          _id: member._id,
-          username: member.username,
-          avatar: member.avatar,
-        })),
+        members: project.members.filter((m: string | IUser) => m !== null).map((member: string | IUser) => {
+          const m = member as IUser
+          return {
+            _id: m._id,
+            username: m.username,
+            avatar: m.avatar,
+          }
+        }),
         memberRoles: project.memberRoles,
         requiredTechStack: project.requiredTechStack,
         deploymentLink: project.deploymentLink,
@@ -393,7 +408,7 @@ export class ProjectController {
     res.json({
       message: 'Trending projects retrieved',
       count: projects.length,
-      projects: projects.map((project: any) => ({
+      projects: projects.map((project: IProject) => ({
         _id: project._id.toString(),
         title: project.title,
         description: project.description,

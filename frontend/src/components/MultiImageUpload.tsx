@@ -1,6 +1,7 @@
 import React, { useRef, useState, useEffect } from 'react';
 import axiosInstance from '../services/axios';
 import { AxiosError } from 'axios';
+import { useUIStore } from '../app/store';
 
 interface MultiImageUploadProps {
   onUpload: (files: { url: string; publicId: string }[]) => void;
@@ -8,6 +9,8 @@ interface MultiImageUploadProps {
   label: string;
   maxFiles?: number;
   className?: string;
+  maxSizeMB?: number;
+  uploadType?: 'avatar' | 'banner' | 'screenshot' | 'attachment';
 }
 
 export const MultiImageUpload: React.FC<MultiImageUploadProps> = ({ 
@@ -15,8 +18,11 @@ export const MultiImageUpload: React.FC<MultiImageUploadProps> = ({
   value = [],
   label, 
   maxFiles = 4,
-  className = ""
+  className = "",
+  maxSizeMB = 2,
+  uploadType = 'screenshot'
 }) => {
+  const { addNotification } = useUIStore();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [previews, setPreviews] = useState<{ url: string; publicId: string }[]>(value);
@@ -30,16 +36,15 @@ export const MultiImageUpload: React.FC<MultiImageUploadProps> = ({
     if (files.length === 0) return;
 
     if (previews.length + files.length > maxFiles) {
-      alert(`You can only upload up to ${maxFiles} images in total.`);
+      addNotification(`You can only upload up to ${maxFiles} images in total.`, 'error');
       if (fileInputRef.current) fileInputRef.current.value = '';
       return;
     }
 
-    // Check individual file sizes (2MB max)
-    const MAX_IMAGE_SIZE = 2 * 1024 * 1024;
-    const oversizedFiles = files.filter(file => file.size > MAX_IMAGE_SIZE);
+    // Check individual file sizes
+    const oversizedFiles = files.filter(file => file.size > maxSizeMB * 1024 * 1024);
     if (oversizedFiles.length > 0) {
-      alert(`Some images are too large. Maximum size per image is 2MB.`);
+      addNotification(`Some files are too large. Maximum size is ${maxSizeMB}MB.`, 'error');
       if (fileInputRef.current) fileInputRef.current.value = '';
       return;
     }
@@ -52,7 +57,7 @@ export const MultiImageUpload: React.FC<MultiImageUploadProps> = ({
     });
 
     try {
-      const { data } = await axiosInstance.post('/uploads/multiple', formData);
+      const { data } = await axiosInstance.post(`/uploads/multiple?type=${uploadType}`, formData);
       const newFiles = [...previews, ...data.files];
       setPreviews(newFiles);
       onUpload(newFiles);
@@ -60,7 +65,7 @@ export const MultiImageUpload: React.FC<MultiImageUploadProps> = ({
       console.error('Upload failed:', error);
       const axiosError = error as AxiosError<{ message?: string }>;
       const message = axiosError.response?.data?.message || 'Upload failed. Please try again.';
-      alert(message);
+      addNotification(message, 'error');
     } finally {
       setIsUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = '';

@@ -32,15 +32,15 @@ const Notifications = () => {
   };
 
   return (
-    <div className="fixed top-4 right-4 z-50 space-y-2 max-w-sm">
+    <div className="fixed top-4 right-4 z-50 space-y-2 w-full max-w-md">
       {notifications.map((notification) => (
         <div
           key={notification.id}
           className={`${getStyles(notification.type)} px-4 py-3 rounded-lg shadow-lg flex items-start gap-3 animate-in fade-in slide-in-from-top-2 duration-300`}
         >
           <span className="text-lg font-bold flex-shrink-0">{getIcon(notification.type)}</span>
-          <div className="flex-1">
-            <p className="text-sm font-medium">{notification.message}</p>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-medium break-words">{notification.message}</p>
           </div>
           <button
             onClick={() => removeNotification(notification.id)}

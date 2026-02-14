@@ -1,5 +1,5 @@
 import { Router, Request, Response } from 'express'
-import { upload, uploadToCloudinary } from '../middleware/upload'
+import { upload, uploadToCloudinary, UPLOAD_LIMITS, UploadType } from '../middleware/upload'
 import { authenticate } from '../middleware/auth'
 
 const router = Router()
@@ -8,7 +8,7 @@ router.post('/single', authenticate, (req: Request, res: Response) => {
   upload.single('file')(req, res, async (err) => {
     if (err) {
       if (err.code === 'LIMIT_FILE_SIZE') {
-        return res.status(400).json({ message: 'File is too large. Maximum size is 2MB.' })
+        return res.status(400).json({ message: 'File is too large. Maximum size is 5MB.' })
       }
       return res.status(400).json({ message: err.message })
     }
@@ -17,23 +17,29 @@ router.post('/single', authenticate, (req: Request, res: Response) => {
       return res.status(400).json({ message: 'No file uploaded' })
     }
 
-    // Check if it's an image and if it's over 2MB
-    if (req.file.mimetype.startsWith('image/') && req.file.size > 2 * 1024 * 1024) {
-      return res.status(400).json({ message: 'Image is too large. Maximum size for images is 2MB.' })
+    const type = (req.query.type as UploadType) || 'avatar'
+    const limit = UPLOAD_LIMITS[type] || UPLOAD_LIMITS.avatar
+
+    if (req.file.size > limit) {
+      const sizeStr = limit >= 1024 * 1024 ? `${limit / (1024 * 1024)}MB` : `${limit / 1024}KB`
+      return res.status(400).json({ 
+        message: `File is too large for type "${type}". Maximum size is ${sizeStr}.` 
+      })
     }
     
     try {
       const filename = `${Date.now()}-${req.file.originalname}`
-      const result = await uploadToCloudinary(req.file.buffer, filename, req.file.mimetype)
+      const result = await uploadToCloudinary(req.file.buffer, filename, req.file.mimetype, type)
       
       return res.json({
         message: 'File uploaded successfully',
         ...result,
         filename: req.file.originalname
       })
-    } catch (uploadErr) {
+    } catch (uploadErr: any) {
       console.error('Cloudinary upload error:', uploadErr)
-      return res.status(500).json({ message: 'Failed to upload file to cloud storage' })
+      const message = uploadErr?.message || 'Failed to upload file to cloud storage'
+      return res.status(500).json({ message })
     }
   })
 })
@@ -42,7 +48,7 @@ router.post('/multiple', authenticate, (req: Request, res: Response) => {
   upload.array('files', 4)(req, res, async (err) => {
     if (err) {
       if (err.code === 'LIMIT_FILE_SIZE') {
-        return res.status(400).json({ message: 'One or more files are too large. Maximum size is 2MB.' })
+        return res.status(400).json({ message: 'One or more files are too large. Maximum size is 5MB.' })
       }
       if (err.code === 'LIMIT_FILE_COUNT') {
         return res.status(400).json({ message: 'Too many files. Maximum is 4.' })
@@ -55,19 +61,22 @@ router.post('/multiple', authenticate, (req: Request, res: Response) => {
     }
 
     const files = req.files as Express.Multer.File[]
+    const type = (req.query.type as UploadType) || 'attachment'
+    const limit = UPLOAD_LIMITS[type] || UPLOAD_LIMITS.attachment
 
-    // Check if any file is an image and if it's over 2MB
+    // Check if any file is over the limit
     for (const file of files) {
-      if (file.mimetype.startsWith('image/') && file.size > 2 * 1024 * 1024) {
+      if (file.size > limit) {
+        const sizeStr = limit >= 1024 * 1024 ? `${limit / (1024 * 1024)}MB` : `${limit / 1024}KB`
         return res.status(400).json({ 
-          message: `Image "${file.originalname}" is too large. Maximum size for images is 2MB.` 
+          message: `File "${file.originalname}" is too large for type "${type}". Maximum size is ${sizeStr}.` 
         })
       }
     }
     
     try {
       const uploadPromises = files.map(file =>
-        uploadToCloudinary(file.buffer, `${Date.now()}-${file.originalname}`, file.mimetype)
+        uploadToCloudinary(file.buffer, `${Date.now()}-${file.originalname}`, file.mimetype, type)
       )
       const results = await Promise.all(uploadPromises)
 
@@ -75,9 +84,10 @@ router.post('/multiple', authenticate, (req: Request, res: Response) => {
         message: 'Files uploaded successfully',
         files: results
       })
-    } catch (uploadErr) {
+    } catch (uploadErr: any) {
       console.error('Cloudinary upload error:', uploadErr)
-      return res.status(500).json({ message: 'Failed to upload files to cloud storage' })
+      const message = uploadErr?.message || 'Failed to upload files to cloud storage'
+      return res.status(500).json({ message })
     }
   })
 })

@@ -16,7 +16,7 @@ const storage = multer.memoryStorage()
 export const upload = multer({
   storage,
   limits: {
-    fileSize: 2 * 1024 * 1024, // 2MB max for any file
+    fileSize: 5 * 1024 * 1024, // 5MB max for any file (enforced more strictly in routes)
   },
   fileFilter: (_req, file, cb) => {
     const allowedTypes = /jpeg|jpg|png|pdf|doc|docx|txt/
@@ -26,11 +26,18 @@ export const upload = multer({
     if (extname && mimetype) {
       return cb(null, true)
     }
-    cb(new Error('Only images, PDFs, Word docs, and text files are allowed'))
+    cb(new Error('Only images (JPEG, JPG, PNG), PDFs, Word docs, and text files are allowed'))
   },
 })
 
 export type UploadType = 'avatar' | 'banner' | 'screenshot' | 'attachment'
+
+export const UPLOAD_LIMITS = {
+  avatar: 1 * 1024 * 1024, // 1MB for profile images
+  banner: 2 * 1024 * 1024, // 2MB for project banners
+  screenshot: 2 * 1024 * 1024, // 2MB for project screenshots
+  attachment: 5 * 1024 * 1024, // 5MB for documents
+}
 
 export const uploadToCloudinary = (
   buffer: Buffer, 

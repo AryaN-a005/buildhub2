@@ -8,8 +8,13 @@ export class AppError extends Error {
   }
 }
 
+export interface IValidationError {
+  path: string[]
+  message: string
+}
+
 export class ValidationError extends AppError {
-  constructor(public errors: any[]) {
+  constructor(public errors: IValidationError[]) {
     const message = errors.map((e) => `${e.path.join('.')}: ${e.message}`).join(', ')
     super(400, message)
   }

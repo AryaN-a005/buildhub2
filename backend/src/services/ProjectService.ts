@@ -70,6 +70,7 @@ export class ProjectService {
     status?: string,
     techStack?: string[],
     limit: number = 20,
+    skip: number = 0,
   ): Promise<IProject[]> {
     const query: Record<string, unknown> = {}
     if (status) query.status = status
@@ -79,6 +80,7 @@ export class ProjectService {
 
     return Project.find(query)
       .populate('owner members')
+      .skip(skip)
       .limit(limit)
       .sort({ createdAt: -1 })
   }
@@ -139,7 +141,7 @@ export class ProjectService {
     }
 
     const joinRequest = project.joinRequests.find(
-      (req) => req.userId.equals(new mongoose.Types.ObjectId(requestUserId)) && req.status === 'PENDING',
+      (req) => req.userId.toString() === requestUserId.toString() && req.status === 'PENDING',
     )
 
     if (!joinRequest) {
@@ -181,7 +183,7 @@ export class ProjectService {
     }
 
     const joinRequest = project.joinRequests.find(
-      (req) => req.userId.equals(new mongoose.Types.ObjectId(requestUserId)) && req.status === 'PENDING',
+      (req) => req.userId.toString() === requestUserId.toString() && req.status === 'PENDING',
     )
 
     if (!joinRequest) {
@@ -290,11 +292,11 @@ export class ProjectService {
       }
     }
 
-    const updateData: any = {
+    const updateData: Record<string, unknown> = {
       status: 'COMPLETED'
     }
 
-    const unsetData: any = {}
+    const unsetData: Record<string, unknown> = {}
 
     if (deploymentLink !== undefined) {
       if (deploymentLink === '') unsetData.deploymentLink = 1
@@ -341,12 +343,12 @@ export class ProjectService {
       }
     }
 
-    const finalUpdate: any = { $set: updateData }
+    const finalUpdate: mongoose.UpdateQuery<IProject> = { $set: updateData }
     if (Object.keys(unsetData).length > 0) {
-      finalUpdate.$unset = unsetData
+      finalUpdate.$unset = unsetData as mongoose.UpdateQuery<IProject>['$unset']
     }
 
-    await Project.findByIdAndUpdate(projectId, finalUpdate)
+    await Project.findByIdAndUpdate(projectId, finalUpdate, { runValidators: true, new: true })
     return this.getProjectById(projectId)
   }
 
@@ -402,8 +404,8 @@ export class ProjectService {
       }
     }
 
-    const updateData: any = {}
-    const unsetData: any = {}
+    const updateData: Record<string, unknown> = {}
+    const unsetData: Record<string, unknown> = {}
 
     const fields = [
       'description', 'longDescription', 'thumbnail', 'thumbnailPublicId', 'githubLink', 'deploymentLink', 
@@ -412,7 +414,8 @@ export class ProjectService {
     ]
 
     for (const field of fields) {
-      const val = (updates as any)[field]
+      // @ts-expect-error - indexing with string
+      const val = updates[field]
       if (val !== undefined) {
         if (val === '' || (Array.isArray(val) && val.length === 0 && !['requiredTechStack', 'media', 'mediaPublicIds'].includes(field))) {
            unsetData[field] = 1
@@ -427,12 +430,12 @@ export class ProjectService {
     if (unsetData.synopsis) unsetData.synopsisPublicId = 1
     if (unsetData.projectReport) unsetData.projectReportPublicId = 1
 
-    const finalUpdate: any = {}
+    const finalUpdate: Record<string, unknown> = {}
     if (Object.keys(updateData).length > 0) finalUpdate.$set = updateData
     if (Object.keys(unsetData).length > 0) finalUpdate.$unset = unsetData
 
     if (Object.keys(finalUpdate).length > 0) {
-      await Project.findByIdAndUpdate(projectId, finalUpdate)
+      await Project.findByIdAndUpdate(projectId, finalUpdate, { runValidators: true, new: true })
     }
 
     return this.getProjectById(projectId)

@@ -59,7 +59,7 @@ export class UserController {
   }
 
   async searchByTechStack(req: AuthRequest, res: Response) {
-    const { techStack, limit = 20 } = req.query
+    const { techStack, limit = 20, skip = 0 } = req.query
 
     const techStackArray = Array.isArray(techStack)
       ? (techStack as string[])
@@ -67,7 +67,7 @@ export class UserController {
         ? [techStack as string]
         : []
 
-    const users = await UserService.searchByTechStack(techStackArray, Number(limit))
+    const users = await UserService.searchByTechStack(techStackArray, Number(limit), Number(skip))
 
     res.json({
       message: 'Users found',
@@ -87,9 +87,9 @@ export class UserController {
   }
 
   async getAvailableUsers(req: AuthRequest, res: Response) {
-    const { limit = 20 } = req.query
+    const { limit = 20, skip = 0 } = req.query
 
-    const users = await UserService.searchAvailableUsers(Number(limit))
+    const users = await UserService.searchAvailableUsers(Number(limit), Number(skip))
 
     res.json({
       message: 'Available users found',

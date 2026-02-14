@@ -228,4 +228,6 @@ const ProjectSchema = new Schema<IProject>(
   }
 )
 
+ProjectSchema.index({ owner: 1 })
+
 export default mongoose.model<IProject>('Project', ProjectSchema)

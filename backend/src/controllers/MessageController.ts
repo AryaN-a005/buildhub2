@@ -23,9 +23,9 @@ export class MessageController {
 
   async getProjectMessages(req: AuthRequest, res: Response) {
     const { projectId } = req.params
-    const { limit = 50 } = req.query
+    const { limit = 50, skip = 0 } = req.query
 
-    const messages = await MessageService.getProjectMessages(projectId, req.userId!, Number(limit))
+    const messages = await MessageService.getProjectMessages(projectId, req.userId!, Number(limit), Number(skip))
 
     res.json({
       message: 'Messages retrieved',

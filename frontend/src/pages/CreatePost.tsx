@@ -116,6 +116,7 @@ export default function CreatePost() {
                 onUpload={handleImagesUpload}
                 value={formData.images}
                 maxFiles={4}
+                uploadType="screenshot"
               />
             </div>
 

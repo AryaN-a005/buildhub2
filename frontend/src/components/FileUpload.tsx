@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import axiosInstance from '../services/axios';
 import { AxiosError } from 'axios';
 import LoadingIcon from '../icons/loading';
+import { useUIStore } from '../app/store';
 
 interface FileUploadProps {
   onUpload: (url: string, publicId: string) => void;
@@ -9,6 +10,7 @@ interface FileUploadProps {
   accept?: string;
   className?: string;
   maxSizeMB?: number;
+  uploadType?: 'avatar' | 'banner' | 'screenshot' | 'attachment';
 }
 
 export const FileUpload: React.FC<FileUploadProps> = ({ 
@@ -16,8 +18,10 @@ export const FileUpload: React.FC<FileUploadProps> = ({
   label, 
   accept = "image/*,.pdf,.doc,.docx,.txt",
   className = "",
-  maxSizeMB = 2
+  maxSizeMB = 2,
+  uploadType = 'attachment'
 }) => {
+  const { addNotification } = useUIStore();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [fileName, setFileName] = useState<string | null>(null);
@@ -27,7 +31,7 @@ export const FileUpload: React.FC<FileUploadProps> = ({
     if (!file) return;
 
     if (file.size > maxSizeMB * 1024 * 1024) {
-      alert(`File is too large. Maximum size is ${maxSizeMB}MB.`);
+      addNotification(`File is too large. Maximum size is ${maxSizeMB}MB.`, 'error');
       if (fileInputRef.current) fileInputRef.current.value = '';
       return;
     }
@@ -39,13 +43,13 @@ export const FileUpload: React.FC<FileUploadProps> = ({
     formData.append('file', file);
 
     try {
-      const { data } = await axiosInstance.post('/uploads/single', formData);
+      const { data } = await axiosInstance.post(`/uploads/single?type=${uploadType}`, formData);
       onUpload(data.url, data.publicId);
     } catch (error) {
       console.error('Upload failed:', error);
       const axiosError = error as AxiosError<{ message?: string }>;
       const message = axiosError.response?.data?.message || 'File upload failed. Please try again.';
-      alert(message);
+      addNotification(message, 'error');
       setFileName(null);
     } finally {
       setIsUploading(false);

@@ -3,7 +3,7 @@ import { AuthRequest } from '../middleware/auth'
 import MatchingService from '../services/MatchingService'
 import UserService from '../services/UserService'
 import ProjectService from '../services/ProjectService'
-import User from '../models/User'
+import User, { IUser } from '../models/User'
 import Project from '../models/Project'
 
 export class MatchingController {
@@ -14,7 +14,7 @@ export class MatchingController {
     
     const isOwner = project.owner && (typeof project.owner === 'string' 
       ? project.owner === req.userId 
-      : (project.owner as any)._id?.toString() === req.userId)
+      : (project.owner as IUser)._id?.toString() === req.userId)
 
     if (!isOwner) {
       res.status(403).json({ message: 'Only project owner can get developer suggestions' })
@@ -28,11 +28,14 @@ export class MatchingController {
     })
 
     const suggestions = MatchingService.suggestDevelopersForProject(users, project)
+    const limit = Number(req.query.limit) || 10
+    const skip = Number(req.query.skip) || 0
+    const paginatedSuggestions = suggestions.slice(skip, skip + limit)
 
     res.json({
       message: 'Suggested developers retrieved',
       count: suggestions.length,
-      suggestions,
+      suggestions: paginatedSuggestions,
     })
   }
 
@@ -46,11 +49,14 @@ export class MatchingController {
     })
 
     const suggestions = MatchingService.suggestProjectsForUser(user, projects)
+    const limit = Number(req.query.limit) || 10
+    const skip = Number(req.query.skip) || 0
+    const paginatedSuggestions = suggestions.slice(skip, skip + limit)
 
     res.json({
       message: 'Suggested projects retrieved',
       count: suggestions.length,
-      suggestions,
+      suggestions: paginatedSuggestions,
     })
   }
 }
