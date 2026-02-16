@@ -33,6 +33,9 @@ Configure the following variables in `backend/.env`:
 - **JWT_REFRESH_SECRET**: Secret key for JWT refresh token generation.
 - **PORT**: Backend server port (default: 5000).
 - **CORS_ORIGIN**: Authorized frontend origin URL (default: http://localhost:5173).
+- **CLOUDINARY_CLOUD_NAME**: Cloudinary cloud name for media storage.
+- **CLOUDINARY_API_KEY**: Cloudinary API key.
+- **CLOUDINARY_API_SECRET**: Cloudinary API secret.
 
 ## Development Environment
 
@@ -53,17 +56,30 @@ To deploy the backend and database via Docker Compose:
 npm run dev:docker
 ```
 
+## Platform Features
+
+- **Project Management**: Comprehensive lifecycle management from creation to completion.
+- **Collaborator Discovery**: Intelligent matching system based on technical skills and project requirements.
+- **Real-time Collaboration**: Integrated chat systems for project teams and community discussions.
+- **Media Showcase**: Support for project thumbnails, screenshots, and technical documentation.
+- **Professional Profiles**: Detailed developer profiles featuring skill sets, socials, and project history.
+
 ## Security and Production Readiness
 
 The platform incorporates several security measures for production environments:
 
-- **Environment Protection**: All sensitive `.env` files and configuration directories (including `.zencoder`) are excluded from version control via `.gitignore`.
+- **Environment Protection**: All sensitive `.env` files and configuration directories (including `.zencoder`) are strictly excluded from version control via `.gitignore`.
 - **API Security**: 
     - Helmet.js is utilized to secure HTTP headers.
     - CORS is configured to restrict access to authorized origins.
-    - Rate limiting is implemented for all API endpoints, with stricter limits on authentication and file upload routes.
-- **Database Performance**: Critical fields, such as project ownership and chat message timestamps, are indexed to optimize query performance and prevent bottlenecks.
-- **Graceful Shutdown**: The backend server handles SIGINT and SIGTERM signals to ensure proper closure of database connections and active sockets.
+    - Rate limiting is implemented for all API endpoints, with stricter limits on authentication (20 requests/15m) and file upload routes (50 uploads/h).
+- **Database Performance**: 
+    - Critical fields, such as project ownership and chat message timestamps, are indexed.
+    - Pagination is enforced for community posts and real-time messages to prevent document size bottlenecks.
+- **Content Integrity**: 
+    - Standardized file upload limits: 1MB for avatars, 2MB for banners/screenshots, and 5MB for documents.
+    - Server-side validation and sanitization for all media assets.
+- **Reliability**: The backend server handles SIGINT and SIGTERM signals for graceful resource cleanup.
 
 ## Build Process
 

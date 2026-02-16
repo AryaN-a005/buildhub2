@@ -62,21 +62,32 @@ export const uploadToCloudinary = (
       break
   }
   
-  // Strip extension from filename for public_id to avoid double extensions like .png.png
+  // Strip extension from filename and sanitize for public_id
   const nameWithoutExt = filename.includes('.') 
     ? filename.split('.').slice(0, -1).join('.') 
     : filename
+  
+  const sanitizedName = nameWithoutExt
+    .replace(/[^a-z0-9]/gi, '_') // Replace non-alphanumeric with underscore
+    .replace(/_+/g, '_')         // Replace multiple underscores with one
+    .toLowerCase()
 
   return new Promise((resolve, reject) => {
     const stream = cloudinary.uploader.upload_stream(
       {
         resource_type: 'auto',
-        public_id: `${folder}/${nameWithoutExt}`,
+        public_id: `${folder}/${sanitizedName}`,
         overwrite: true,
       },
       (error, result) => {
         if (error) {
-          console.error('Cloudinary upload error:', error)
+          console.error('Cloudinary upload error:', {
+            error,
+            folder,
+            sanitizedName,
+            mimetype,
+            type
+          })
           reject(error)
         } else {
           resolve({

@@ -18,6 +18,8 @@ dist-ssr
 # Zencoder
 .zencoder/
 .zenflow/
+**/.zencoder/
+**/.zenflow/
 
 # Editor directories and files
 

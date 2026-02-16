@@ -11,3 +11,7 @@ dist/
 *.swo
 *~
 uploads/
+.zencoder/
+.zenflow/
+**/.zencoder/
+**/.zenflow/

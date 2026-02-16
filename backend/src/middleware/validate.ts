@@ -14,7 +14,10 @@ export const validate = (schema: ZodSchema) => {
       next()
     } catch (error) {
       if (error instanceof ZodError) {
-        return next(new ValidationError(error.issues))
+        return next(new ValidationError(error.issues.map(issue => ({
+          path: issue.path.map(p => p.toString()),
+          message: issue.message
+        }))))
       }
       next(error)
     }

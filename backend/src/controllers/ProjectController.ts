@@ -6,7 +6,7 @@ import { IProject } from '../models/Project'
 
 export class ProjectController {
   async createProject(req: AuthRequest, res: Response) {
-    const { title, description, longDescription, thumbnail, requiredTechStack, synopsis, requiredSkillsGrouped, lookingForRoles, experienceRequired } = req.body
+    const { title, description, longDescription, thumbnail, thumbnailPublicId, requiredTechStack, synopsis, synopsisPublicId, requiredSkillsGrouped, lookingForRoles, experienceRequired } = req.body
 
     const project = await ProjectService.createProject(
       req.userId!,
@@ -15,7 +15,9 @@ export class ProjectController {
       longDescription || '',
       requiredTechStack || [],
       thumbnail,
+      thumbnailPublicId,
       synopsis,
+      synopsisPublicId,
       requiredSkillsGrouped,
       lookingForRoles,
       experienceRequired
@@ -50,9 +52,9 @@ export class ProjectController {
 
     const isOwner = project.owner && (typeof project.owner === 'string' 
       ? project.owner === req.userId 
-      : (project.owner as IUser)._id?.toString() === req.userId)
+      : (project.owner as any as IUser)._id?.toString() === req.userId)
 
-    const isMember = project.members.some((member: string | IUser) => 
+    const isMember = (project.members as any).some((member: string | IUser) => 
       (typeof member === 'string' ? member === req.userId : (member as IUser)._id?.toString() === req.userId)
     )
 
@@ -67,7 +69,7 @@ export class ProjectController {
       synopsis: project.synopsis,
       projectReport: project.projectReport,
       owner: project.owner,
-      members: project.members.filter((m: string | IUser) => m !== null).map((member: string | IUser) => {
+      members: (project.members as any).filter((m: string | IUser) => m !== null).map((member: string | IUser) => {
         const m = member as IUser
         return {
           _id: m._id,
@@ -127,7 +129,7 @@ export class ProjectController {
         owner: project.owner,
         requiredTechStack: project.requiredTechStack,
         status: project.status,
-        members: project.members.filter((m: string | IUser) => m !== null).map((member: string | IUser) => {
+        members: (project.members as any).filter((m: string | IUser) => m !== null).map((member: string | IUser) => {
           const m = member as IUser
           return {
             _id: m._id,
@@ -164,7 +166,7 @@ export class ProjectController {
         projectReport: project.projectReport,
         owner: project.owner,
         status: project.status,
-        members: project.members.filter((m: string | IUser) => m !== null).map((member: string | IUser) => {
+        members: (project.members as any).filter((m: string | IUser) => m !== null).map((member: string | IUser) => {
           const m = member as IUser
           return {
             _id: m._id,
@@ -275,7 +277,7 @@ export class ProjectController {
         projectReport: project.projectReport,
         owner: project.owner,
         status: project.status,
-        members: project.members.filter((m: string | IUser) => m !== null).map((member: string | IUser) => {
+        members: (project.members as any).filter((m: string | IUser) => m !== null).map((member: string | IUser) => {
           const m = member as IUser
           return {
             _id: m._id,
@@ -299,7 +301,7 @@ export class ProjectController {
 
   async completeProject(req: AuthRequest, res: Response) {
     const { projectId } = req.params
-    const { deploymentLink, githubLink, media, thumbnail, synopsis, projectReport } = req.body
+    const { deploymentLink, githubLink, media, mediaPublicIds, thumbnail, thumbnailPublicId, synopsis, synopsisPublicId, projectReport, projectReportPublicId } = req.body
 
     const project = await ProjectService.completeProject(
       projectId,
@@ -307,9 +309,13 @@ export class ProjectController {
       deploymentLink,
       githubLink,
       media,
+      mediaPublicIds,
       thumbnail,
+      thumbnailPublicId,
       synopsis,
+      synopsisPublicId,
       projectReport,
+      projectReportPublicId,
     )
 
     res.json({
@@ -324,11 +330,15 @@ export class ProjectController {
       description, 
       longDescription, 
       thumbnail,
+      thumbnailPublicId,
       githubLink, 
       deploymentLink, 
       media,
+      mediaPublicIds,
       synopsis, 
+      synopsisPublicId,
       projectReport, 
+      projectReportPublicId,
       requiredTechStack, 
       requiredSkillsGrouped, 
       lookingForRoles, 
@@ -339,11 +349,15 @@ export class ProjectController {
       description,
       longDescription,
       thumbnail,
+      thumbnailPublicId,
       githubLink,
       deploymentLink,
       media,
+      mediaPublicIds,
       synopsis,
+      synopsisPublicId,
       projectReport,
+      projectReportPublicId,
       requiredTechStack,
       requiredSkillsGrouped,
       lookingForRoles,
