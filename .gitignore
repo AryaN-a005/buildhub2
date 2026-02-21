@@ -20,11 +20,7 @@ dist-ssr
 .zenflow/
 **/.zencoder/
 **/.zenflow/
-BACKEND_SUMMARY.md
-BACKEND_TEST_RESULTS.md
-API.md
-TEST_BACKEND.md
-SETUP.md
+*.md
 
 # Editor directories and files
 
