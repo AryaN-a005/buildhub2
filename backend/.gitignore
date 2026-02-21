@@ -15,3 +15,7 @@ uploads/
 .zenflow/
 **/.zencoder/
 **/.zenflow/
+BACKEND_SUMMARY.md
+BACKEND_TEST_RESULTS.md
+SETUP.md
+TEST_BACKEND.md

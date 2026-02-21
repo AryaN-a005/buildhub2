@@ -15,7 +15,7 @@ import uploadRoutes from './routes/uploads'
 import matchingRoutes from './routes/matching'
 
 const app = express()
-
+app.set('trust proxy', 1);
 app.use(helmet({
   crossOriginResourcePolicy: false, // Allow loading images from different origin
 }))
