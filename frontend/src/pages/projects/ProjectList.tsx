@@ -44,12 +44,15 @@ export default function Projects() {
   }, []);
 
   const filteredProjects = projects.filter((project) => {
-    const matchesSearch =
-      project.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      project.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      project.requiredTechStack?.some((tech) =>
-        tech.toLowerCase().includes(searchQuery.toLowerCase())
-      ) || false;
+  const search = searchQuery?.toLowerCase() || "";
+
+  const matchesSearch =
+    (project.title?.toLowerCase() || "").includes(search) ||
+    (project.description?.toLowerCase() || "").includes(search) ||
+    project.requiredTechStack?.some((tech) =>
+      tech?.toLowerCase().includes(search)
+    ) || false;
+
 
     if (selectedCategory === "All") {
       return matchesSearch;

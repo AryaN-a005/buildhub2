@@ -543,19 +543,23 @@ export default function ProjectDetails() {
                 )}
               </div>
               <div>
-                <label className="block text-sm font-semibold text-gray-400 mb-1">Short Description</label>
+                <label htmlFor="short-description" className="block text-sm font-semibold text-gray-400 mb-1">Short Description</label>
                 <input 
+                  id="short-description"
                   className="input-field" 
                   value={aboutData.description}
                   onChange={(e) => setAboutData({ ...aboutData, description: e.target.value })}
+                  placeholder="Enter a brief description of the project"
                 />
               </div>
               <div>
-                <label className="block text-sm font-semibold text-gray-400 mb-1">Long Description</label>
+                <label htmlFor="long-description" className="block text-sm font-semibold text-gray-400 mb-1">Long Description</label>
                 <textarea 
+                  id="long-description"
                   className="input-field min-h-[200px]" 
                   value={aboutData.longDescription}
                   onChange={(e) => setAboutData({ ...aboutData, longDescription: e.target.value })}
+                  placeholder="Enter a detailed description of the project"
                 />
               </div>
               <div>
@@ -695,6 +699,7 @@ export default function ProjectDetails() {
                           onChange={(e) => setEditingRole({ userId: member._id, role: e.target.value })}
                           onBlur={() => handleUpdateRole(member._id, editingRole.role)}
                           autoFocus
+                          aria-label={`Select role for ${member.username}`}
                         >
                           {roles.map(r => <option key={r} value={r}>{r}</option>)}
                         </select>
@@ -742,6 +747,7 @@ export default function ProjectDetails() {
                   onChange={(e) => setCommentContent(e.target.value)}
                   placeholder="Share your thoughts or ask a question about this project..."
                   className="input-field min-h-[100px] mb-2"
+                  aria-label="Share your thoughts or ask a question about this project"
                 />
                 <div className="flex justify-end">
                   <Button 
@@ -944,8 +950,9 @@ export default function ProjectDetails() {
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-gray-300 mb-2">Deployment Link</label>
+                <label htmlFor="deployment-link" className="block text-sm font-semibold text-gray-300 mb-2">Deployment Link</label>
                 <input 
+                  id="deployment-link"
                   type="url"
                   value={completionData.deploymentLink}
                   onChange={(e) => setCompletionData({ ...completionData, deploymentLink: e.target.value })}
@@ -955,8 +962,9 @@ export default function ProjectDetails() {
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-gray-300 mb-2">GitHub Link (Optional)</label>
+                <label htmlFor="github-link" className="block text-sm font-semibold text-gray-300 mb-2">GitHub Link (Optional)</label>
                 <input 
+                  id="github-link"
                   type="url"
                   value={completionData.githubLink}
                   onChange={(e) => setCompletionData({ ...completionData, githubLink: e.target.value })}
