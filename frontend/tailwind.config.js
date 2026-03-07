@@ -6,13 +6,25 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', '"Helvetica Neue"', 'Arial', '"Noto Sans"', 'sans-serif', '"Apple Color Emoji"', '"Segoe UI Emoji"', '"Segoe UI Symbol"', '"Noto Color Emoji"'],
+        sans: ['"Space Grotesk"', 'ui-sans-serif', 'system-ui', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'sans-serif'],
+        display: ['"Bricolage Grotesque"', '"Space Grotesk"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        mono: ['"IBM Plex Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
       colors: {
+        cream: '#F5F3C1',
+        dark: '#1A1A1A',
+        accent: '#FF6B35',
+        'accent-light': '#FFB347',
+        'border-gray': '#E0DDB4',
+        'heirlock-yellow': '#FFFACD',
+        'heirlock-pink': '#FFB3BA',
+        'heirlock-green': '#BAFFC9',
+        'heirlock-blue': '#BAE1FF',
+        'heirlock-red': '#FF6961',
+        black: '#000000',
         primary: '#3b82f6', // Brighter blue
         secondary: '#0a0c10', // Slightly darker bg
         'card-bg': '#11161d', // Slightly darker card
-        accent: '#22c55e', // Emerald
         'dark-bg': '#0a0c10',
         'dark-card': '#11161d',
         gh: '#21262d', // GitHub-like border
